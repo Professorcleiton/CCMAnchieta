@@ -47,11 +47,12 @@
     function montarAno(base, turmasAno, usuarios) {
         const turnoBase = {};
         base.grupos.forEach(g => g.turmas.forEach(t => { turnoBase[t] = /tarde/i.test(g.nome) ? 'Tarde' : 'Manhã'; }));
-        let lista = (turmasAno || []).filter(t => t.ativa !== false && t.codigo).map(t => ({ codigo: String(t.codigo).toUpperCase(), turno: t.turno || turnoBase[String(t.codigo).toUpperCase()] || 'Manhã' }));
+        const codigosContra = new Set([].concat(...((base.contraturno && base.contraturno.grupos) || []).map(g => g.turmas.map(t => t.codigo)), ...(base.grupos || []).filter(g => g.contraturno).map(g => g.turmas)));
+        let lista = (turmasAno || []).filter(t => t.ativa !== false && t.codigo && !codigosContra.has(String(t.codigo).toUpperCase())).map(t => ({ codigo: String(t.codigo).toUpperCase(), turno: t.turno || turnoBase[String(t.codigo).toUpperCase()] || 'Manhã' }));
         const encerrada = {};
         base.turmas.forEach(t => { if (t.encerrada) encerrada[t.codigo] = t.encerrada; });
         if (!lista.length) {
-            lista = base.turmas.filter(t => !t.encerrada).map(t => ({ codigo: t.codigo, turno: turnoBase[t.codigo] }));
+            lista = base.turmas.filter(t => !t.encerrada && !codigosContra.has(t.codigo)).map(t => ({ codigo: t.codigo, turno: turnoBase[t.codigo] }));
             ['1AGRO', '2AGRO'].forEach(c => { if (!lista.some(t => t.codigo === c)) lista.push({ codigo: c, turno: 'Manhã' }); });
         }
         const rotBase = {};
@@ -108,13 +109,38 @@
             .map(u => ({ id: u.email || ('p-' + norm(u.nome).replace(/\s/g, '-')), nome: u.nome, email: u.email || '', vinculo: '', carga: '', disciplinas: u.disciplinas || '', ativo: true }))
             .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
+        // Turmas do contraturno (Robótica Paraná): entram sempre, mesmo sem estar na Virada do Ano
+        let funcoes = (base.funcoes || []).map(f => Object.assign({}, f, { professor: '' }));
+        const turmasFinal = turmasOrd.map(c => ({ codigo: c, rotulo: ['FD', 'AGRO'].includes(infoTurma(c).curso) || !rotBase[c] || encerrada[c] ? rotuloTurma(c) : rotBase[c] }));
+        const ct = base.contraturno;
+        const gruposContra = (base.grupos || []).filter(g => g.contraturno);
+        if (ct && !gruposContra.length) {
+            ct.grupos.forEach(g => {
+                gruposOrd.push({ nome: g.nome, curso: g.curso, turmas: g.turmas.map(t => t.codigo), contraturno: true });
+                g.turmas.forEach(t => {
+                    turmasFinal.push({ codigo: t.codigo, rotulo: t.rotulo });
+                    celulas.push({ disciplina: ct.disciplina, turma: t.codigo, partes: [{ rotulo: String(ct.aulas), aulas: ct.aulas }] });
+                });
+            });
+            // a robótica deixa de ser "outra função": agora são turmas com aulas
+            funcoes = funcoes.filter(f => !(f.aulas && /rob/i.test(f.funcao)));
+        } else {
+            gruposContra.forEach(g => {
+                gruposOrd.push({ nome: g.nome, curso: g.curso, turmas: g.turmas.slice(), contraturno: true });
+                g.turmas.forEach(t => {
+                    turmasFinal.push({ codigo: t, rotulo: rotBase[t] || t });
+                    base.celulas.filter(c => c.turma === t).forEach(c => celulas.push({ disciplina: c.disciplina, turma: t, partes: c.partes.map(p => Object.assign({ rotulo: p.rotulo, aulas: p.aulas }, p.obs ? { obs: p.obs } : {})) }));
+                });
+            });
+        }
+
         return {
             versaoMapa: 1, criadoDe: base.ano,
             grupos: gruposOrd,
-            turmas: turmasOrd.map(c => ({ codigo: c, rotulo: ['FD', 'AGRO'].includes(infoTurma(c).curso) || !rotBase[c] || encerrada[c] ? rotuloTurma(c) : rotBase[c] })),
+            turmas: turmasFinal,
             disciplinas: base.disciplinas.map(d => ({ id: d.id || d.codigo, codigo: d.codigo, nome: d.nome })),
             celulas, professores,
-            funcoes: (base.funcoes || []).map(f => Object.assign({}, f, { professor: '' }))
+            funcoes
         };
     }
 
