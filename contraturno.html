@@ -166,6 +166,7 @@
             return `<div class="turma"><h3>🤖 ${esc(t.rotulo)}</h3>
                 <div class="meta">${esc(t.codigo)} · ${ativos} aluno(s)${t.alunos.length > ativos ? ' (+' + (t.alunos.length - ativos) + ' transferido/saiu)' : ''}<br>${t.professor ? '👨‍🏫 ' + esc(nomeProfessor(t.professor)) : '<span style="color:#b45309">sem professor</span>'}</div>
                 <div class="botoes"><button class="acao cinza" onclick="imprimir('${esc(t.codigo)}')"><i class="fa-solid fa-print"></i> Lista</button>
+                <button class="acao azul somente-gestao" onclick="trocarProfessor('${esc(t.codigo)}')"><i class="fa-solid fa-chalkboard-user"></i> Professor</button>
                 <button class="acao vermelho somente-gestao" title="Excluir a turma" onclick="excluir('${esc(t.codigo)}', this)"><i class="fa-solid fa-trash"></i> Excluir</button></div></div>`;
         }).join('');
     }
@@ -188,6 +189,27 @@
     }
     function imprimir(codigo) { const t = dados.turmas.find(x => x.codigo === codigo); if (t) abrirImpressao(htmlLista(t)); }
     function imprimirTodas() { const l = minhas(); if (l.length) abrirImpressao(l.map(htmlLista).join('')); }
+
+    function trocarProfessor(codigo) {
+        const t = dados.turmas.find(x => x.codigo === codigo);
+        const profs = usuarios.filter(x => /prof|dire|pedag|coord/i.test(x.setor || ''));
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:999;padding:12px;';
+        modal.innerHTML = `<div class="card" style="width:min(440px,100%);margin:0"><h3 style="font-size:16px;margin-bottom:10px;">👨‍🏫 Professor(a) — ${esc(t.rotulo)}</h3>
+            <select id="sel-prof" style="width:100%"><option value="">— sem professor —</option>${profs.map(u => `<option value="${esc(u.email)}"${u.email === t.professor ? ' selected' : ''}>${esc(u.nome)}</option>`).join('')}
+            ${t.professor && !profs.some(u => u.email === t.professor) ? `<option value="${esc(t.professor)}" selected>${esc(t.professor)}</option>` : ''}</select>
+            <p style="font-size:12px;color:#64748b;margin:8px 0;">O professor vê esta turma na barra lateral do SIGA, faz os apontamentos e recebe o índice da Robótica Paraná no painel. Na Gestão de Horários ele já vem sugerido.</p>
+            <div class="linha" style="justify-content:flex-end"><button class="acao cinza" id="prof-cancelar">Cancelar</button><button class="acao verde" id="prof-salvar">Salvar</button></div></div>`;
+        document.body.appendChild(modal);
+        modal.querySelector('#prof-cancelar').onclick = () => modal.remove();
+        modal.querySelector('#prof-salvar').onclick = async (ev) => {
+            ev.target.disabled = true;
+            const r = await postar({ operacao: 'CTR_PROFESSOR', ano: dados.ano, codigo, professor: modal.querySelector('#sel-prof').value });
+            if (r.status !== 'success') { alert('❌ ' + (r.message || 'Não foi possível salvar.')); ev.target.disabled = false; return; }
+            modal.remove();
+            carregar();
+        };
+    }
 
     async function excluir(codigo, btn) {
         if (!confirm('Excluir a turma ' + codigo + ' de ' + dados.ano + '? Os alunos continuam cadastrados nas turmas regulares.')) return;

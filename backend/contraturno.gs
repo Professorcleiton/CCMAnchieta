@@ -15,6 +15,7 @@
  *    GET  ?aba=contraturno_filhos       (responsável)      → turmas de robótica dos filhos
  *    POST CTR_IMPORTAR  (nível 4) { ano, codigo, nome, professor, alunos:[{nome, situacao}] }
  *    POST CTR_EXCLUIR   (nível 4) { ano, codigo }
+ *    POST CTR_PROFESSOR (nível 4) { ano, codigo, professor (e-mail) }
  *    POST CTR_AVANCAR   (nível 4) { de, para, destinos:{ "ROB-2A-M": "ROB-3A-M" | "" }, previa }
  * =====================================================================
  */
@@ -144,6 +145,19 @@ function CTR_importar_(sessao, corpo) {
   CTR_reescrever_(resto.concat(novas));
   if (typeof SEG_auditar_ === 'function') SEG_auditar_(sessao, 'CTR_IMPORTAR', ano + ' ' + codigo + ' (' + novas.length + ' alunos)');
   return { status: 'success', ano: ano, codigo: codigo, gravados: novas.length, foraDoCadastro: fora };
+}
+
+/** POST CTR_PROFESSOR: troca o professor de uma turma de robótica (sem mexer nos alunos). */
+function CTR_professor_(sessao, corpo) {
+  var ano = parseInt(corpo.ano, 10), codigo = CTR_txt_(corpo.codigo).toUpperCase();
+  var email = CTR_txt_(corpo.professor).toLowerCase().slice(0, 120);
+  if (email && !/^[^@\s]+@[^@\s]+$/.test(email)) return { status: 'error', message: 'E-mail do professor inválido.' };
+  var linhas = CTR_linhas_(), n = 0;
+  linhas.forEach(function (l) { if (parseInt(l[0], 10) === ano && CTR_txt_(l[1]).toUpperCase() === codigo) { l[3] = email; n++; } });
+  if (!n) return { status: 'error', message: 'Turma não encontrada.' };
+  CTR_reescrever_(linhas);
+  if (typeof SEG_auditar_ === 'function') SEG_auditar_(sessao, 'CTR_PROFESSOR', ano + ' ' + codigo + ' → ' + email);
+  return { status: 'success', alterados: n };
 }
 
 /** POST CTR_EXCLUIR */

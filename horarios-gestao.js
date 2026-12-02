@@ -492,12 +492,22 @@
             if (!(mapa && mapa.estado) && mapa && mapa.anoAtual) mapa = await getJSON('aba=distrib_dados&ano=' + mapa.anoAtual).catch(() => null);
             if (mapa && mapa.estado) turmasContraturno(mapa.estado).forEach(t => { est.contra[t.codigo] = t; });
         } catch (e) { /* sem mapa: só as turmas ROB já salvas nos horários */ }
+        // turmas de robótica cadastradas pelos PDFs da SEED (tela Turmas de Robótica), com o professor de lá
+        const cadastradas = await getJSON('aba=contraturno').catch(() => null);
         est.matriz = (plano && plano.status === 'success' && plano.matriz) ? plano.matriz.linhas || [] : [];
         est.todas = (horarios && horarios.horarios) || [];
         est.professores = (Array.isArray(usuarios) ? usuarios : []).filter(u => /prof|dire|pedag/i.test(u.setor || '') || u.disciplinas);
         if (recursos && recursos.status === 'success') { est.cfg = recursos; est.cfgPadrao = !!recursos.padrao; }
         est.cfg = comLabRobotica(est.cfg);
         est.ha = Array.isArray(ha) ? ha : [];
+        if (cadastradas && cadastradas.status === 'success') {
+            const nomeDe = email => { const u = (Array.isArray(usuarios) ? usuarios : []).find(x => String(x.email || '').toLowerCase() === email); return u ? u.nome : ''; };
+            (cadastradas.turmas || []).forEach(t => {
+                const prof = nomeDe(t.professor);
+                if (est.contra[t.codigo]) { if (!est.contra[t.codigo].professor) est.contra[t.codigo].professor = prof; return; }
+                est.contra[t.codigo] = { codigo: t.codigo, rotulo: (t.rotulo || t.codigo).replace(/^Robótica\s*/, '').replace(/\s+(Manhã|Tarde)$/, ''), turno: turnoContraturno(t.codigo), aulas: 2, professor: prof };
+            });
+        }
         const turmas = new Set();
         (Array.isArray(alunos) ? alunos : []).forEach(a => a.turma_codigo && turmas.add(a.turma_codigo));
         est.todas.forEach(h => h.turma && turmas.add(h.turma));
