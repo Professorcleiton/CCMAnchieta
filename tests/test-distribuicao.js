@@ -26,8 +26,11 @@ assert.deepStrictEqual(em.turmas, ['1NEM', '2NEM', '3BNEM'], 'EM 2027: 1ª, 2ª 
 assert.deepStrictEqual(e.grupos.find(g => g.nome.startsWith('Form.')).turmas, ['1FD', '2FD', '3FD']);
 assert.deepStrictEqual(e.grupos.find(g => g.nome.startsWith('Téc.')).turmas, ['1AGRO', '2AGRO'], 'AGRO 1ª e 2ª (3ª só em 2028)');
 assert(e.grupos.some(g => g.nome === 'Téc. Agronegócio – Manhã' && g.turmas.join() === '1AGRO,2AGRO'));
-assert.strictEqual(e.celulas.filter(c => c.turma === '1AGRO').length, 17, '10 da base + 7 próprias do curso, para preencher');
-assert(e.celulas.filter(c => c.turma === '1AGRO').every(c => c.preencher && c.partes[0].aulas === 0));
+const somaE = t => e.celulas.filter(c => c.turma === t).reduce((s, c) => s + c.partes.reduce((x, p) => x + p.aulas, 0), 0);
+assert.strictEqual(somaE('1AGRO'), 35, '1ª AGRO pela matriz da SEED'); assert.strictEqual(somaE('2AGRO'), 35, '2ª AGRO pela matriz da SEED');
+assert.strictEqual(e.celulas.find(c => c.turma === '1AGRO' && c.disciplina === '1394').partes[0].aulas, 4, 'Espanhol 4');
+assert(!e.celulas.some(c => c.turma === '2AGRO' && c.disciplina === '704'), 'Arte só na 1ª');
+assert(e.grupos.find(g => g.nome.startsWith('Téc.')).curso.includes('2523'));
 assert.strictEqual(e.professores.length, 1, 'só professores do cadastro');
 assert.strictEqual(e.turmas.find(t => t.codigo === '1FD').rotulo, '1ªA FD'); assert.strictEqual(e.turmas.find(t => t.codigo === '1NEM').rotulo, '1ªA');
 assert.strictEqual(e.funcoes.length, 10);
@@ -40,7 +43,8 @@ assert.strictEqual(discs('3ANEM'), base.celulas.filter(c => c.turma === '3BNEM')
 assert.strictEqual(e.turmas.find(t => t.codigo === '9D').rotulo, '9ºD');
 const soma = (est, t) => est.celulas.filter(c => c.turma === t).reduce((s, c) => s + c.partes.reduce((x, p) => x + p.aulas, 0), 0);
 assert.strictEqual(soma(e, '9D'), somaTurma('9A'), '9D copia o 9º ano');
-assert.strictEqual(soma(e, '2AGRO'), 0, '2ª AGRO começa vazia');
+assert.strictEqual(soma(e, '2AGRO'), 35);
+{ const v = N.montarAno(base, [{ codigo: '3AGRO', turno: 'Manhã' }], []); assert.strictEqual(soma(v, '3AGRO'), 35, '3ª AGRO (2028) pela matriz'); assert(v.celulas.some(c => c.disciplina === '6629')); }
 
 // turmas da Virada com código 3NEM (sem letra): copia o IF LGG
 { const v = N.montarAno(base, [{ codigo: '3NEM', turno: 'Manhã' }], []); assert.strictEqual(v.celulas.filter(c => c.turma === '3NEM').map(c => c.disciplina).sort().join(), base.celulas.filter(c => c.turma === '3BNEM').map(c => c.disciplina).sort().join()); assert.strictEqual(v.turmas[0].rotulo, '3ªA'); }
@@ -49,7 +53,7 @@ assert.strictEqual(soma(e, '2AGRO'), 0, '2ª AGRO começa vazia');
 e.professores.push({ id: 'p2', nome: 'Bia', vinculo: 'PSS', carga: '', disciplinas: '' });
 const ana = e.professores[0];
 ana.vinculo = 'QPM'; ana.carga = 20;
-e.celulas.filter(c => c.disciplina === '201').forEach(c => { c.partes[0].professor = ana.id; });   // Mat: 6A 4 + 3ANEM 4 + 9D 5 = 13
+e.celulas.filter(c => c.disciplina === '201' && c.turma !== '2AGRO').forEach(c => { c.partes[0].professor = ana.id; });   // Mat: 6A 4 + 3ANEM 4 + 9D 5 = 13
 let t = N.totais(e);
 assert.strictEqual(t[ana.id].aulas, 13); assert.strictEqual(t[ana.id].ha, 4); assert.strictEqual(t[ana.id].jornada, 17);
 assert.deepStrictEqual(N.situacao(ana, t[ana.id]), { nivel: 'falta', texto: 'faltam 3h' });
