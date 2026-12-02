@@ -325,6 +325,8 @@ assert.strictEqual(P({operacao:'RECURSOS_SALVAR',token:tdir,recursos:[{recurso:'
 RH=P({operacao:'RECURSOS_SALVAR',token:tdir,recursos:[{recurso:'Lab. Informática',simultaneas:1},{recurso:'Tablets',simultaneas:'3'}],disciplinas:[{disciplina:'Robótica',recurso:'Lab. Informática',aulas:'todas'},{disciplina:'REC MAT',recurso:'Tablets',aulas:2,series:'6, 7'}]});
 assert.strictEqual(RH.status,'success');
 RH=G({aba:'recursos',token:tdir}); assert.strictEqual(RH.padrao,false); assert.strictEqual(RH.recursos[1].simultaneas,3); assert.strictEqual(RH.disciplinas[0].aulas,'Todas'); assert.strictEqual(RH.disciplinas[1].aulas,'2');
+assert(RH.recursos.some(r=>r.recurso==='Lab. Robótica'&&r.simultaneas===1),'Lab. Robótica sempre existe, mesmo com a aba Recursos salva sem ele');
+assert(RH.disciplinas.some(d=>d.disciplina==='Robótica (contraturno)'&&d.recurso==='Lab. Robótica'));
 // grade nova do 6A manhã: professor Davi na 2ª de segunda (já está no 7B) -> conflito; Lab na 2ª também (7B usa "Lab")
 const grade6A={Segunda:{'1ª':{disciplina:'Matemática',professor:'Ana',local:'Lab. Informática'},'2ª':{disciplina:'Ciências',professor:'Davi',local:'Lab. Informática'}},Terça:{'1ª':{disciplina:'Português',professor:'Caio',local:''}}};
 let SG=P({operacao:'SALVAR_GRADE',token:tdir,turma:'6A',turno:'Manhã',grade:grade6A});

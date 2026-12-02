@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v24'; // v24: apontamento rápido
+const CACHE_NAME = 'siga-cache-v25'; // v25: robótica do contraturno nos horários
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

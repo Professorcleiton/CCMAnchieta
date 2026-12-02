@@ -39,7 +39,8 @@ var HOR_CONFIG = {
   // Usados só enquanto as abas ainda não existem (eram fixos no restrito.html)
   RECURSOS_PADRAO: [
     { recurso: 'Lab. Informática', simultaneas: 1, obs: '' },
-    { recurso: 'Tablet', simultaneas: 1, obs: '' }
+    { recurso: 'Tablet', simultaneas: 1, obs: '' },
+    { recurso: 'Lab. Robótica', simultaneas: 1, obs: 'Turmas de robótica do contraturno' }
   ],
   DISCIPLINAS_PADRAO: [
     { disciplina: 'Programação', recurso: 'Lab. Informática', aulas: 'Todas', series: '' },
@@ -49,7 +50,8 @@ var HOR_CONFIG = {
     { disciplina: 'Matemática', recurso: 'Lab. Informática', aulas: '1', series: '' },
     { disciplina: 'Português', recurso: 'Lab. Informática', aulas: '1', series: '' },
     { disciplina: 'REC MAT', recurso: 'Tablet', aulas: '1', series: '' },
-    { disciplina: 'REC PORT', recurso: 'Tablet', aulas: '1', series: '' }
+    { disciplina: 'REC PORT', recurso: 'Tablet', aulas: '1', series: '' },
+    { disciplina: 'Robótica (contraturno)', recurso: 'Lab. Robótica', aulas: 'Todas', series: '' }
   ]
 };
 
@@ -82,11 +84,18 @@ function HOR_lerRecursos_() {
       });
     });
   }
+  var listaR = abaR ? recursos : HOR_CONFIG.RECURSOS_PADRAO.slice();
+  var listaD = abaD ? disciplinas : HOR_CONFIG.DISCIPLINAS_PADRAO.slice();
+  // Lab. de Robótica (turmas do contraturno): sempre existe, uma turma por vez
+  var labRob = listaR.filter(function (r) { return HOR_norm_(r.recurso).indexOf('rob') >= 0; })[0];
+  if (!labRob) { labRob = { recurso: 'Lab. Robótica', simultaneas: 1, obs: 'Turmas de robótica do contraturno' }; listaR = listaR.concat([labRob]); }
+  if (!listaD.some(function (d) { return HOR_norm_(d.disciplina) === HOR_norm_('Robótica (contraturno)'); }))
+    listaD = listaD.concat([{ disciplina: 'Robótica (contraturno)', recurso: labRob.recurso, aulas: 'Todas', series: '' }]);
   return {
     status: 'success',
     padrao: !abaR && !abaD,
-    recursos: abaR ? recursos : HOR_CONFIG.RECURSOS_PADRAO,
-    disciplinas: abaD ? disciplinas : HOR_CONFIG.DISCIPLINAS_PADRAO
+    recursos: listaR,
+    disciplinas: listaD
   };
 }
 
@@ -159,9 +168,15 @@ function HOR_recursoDoLocal_(local, recursos) {
   for (var i = 0; i < recursos.length; i++) {
     if (HOR_norm_(recursos[i].recurso) === l) return recursos[i].recurso;
   }
+  // "Lab. Robótica" nunca cai no Lab. de Informática
+  if (l.indexOf('rob') >= 0) {
+    for (var k = 0; k < recursos.length; k++) if (HOR_norm_(recursos[k].recurso).indexOf('rob') >= 0) return recursos[k].recurso;
+    return '';
+  }
   // nomes antigos: "Lab", "Laboratório", "Tablets"...
   for (var j = 0; j < recursos.length; j++) {
     var r = HOR_norm_(recursos[j].recurso);
+    if (r.indexOf('rob') >= 0) continue;
     if ((l.indexOf('lab') === 0 && r.indexOf('lab') === 0) || (l.indexOf('tablet') === 0 && r.indexOf('tablet') === 0)) return recursos[j].recurso;
   }
   return '';
