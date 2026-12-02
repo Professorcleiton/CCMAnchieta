@@ -276,15 +276,32 @@
 
                 if (data.status !== 'success' || !data.horarios || data.horarios.length === 0) {
                     area.innerHTML = '<div class="msg-vazia"><i class="fa-solid fa-calendar-xmark"></i><p>Nenhum horário cadastrado para esta turma.</p></div>';
-                    return;
+                } else {
+                    renderizarHorarios(data.horarios, turma);
                 }
-
-                renderizarHorarios(data.horarios, turma);
+                await acrescentarRobotica(aluno);
             } catch (error) {
                 console.error('Erro ao carregar horários:', error);
                 area.innerHTML = '<div class="msg-vazia"><i class="fa-solid fa-circle-exclamation"></i><p>Erro ao carregar os horários. Tente novamente.</p></div>';
             }
         }
+
+    /** Turmas de robótica do contraturno do filho: aparecem abaixo do horário regular. */
+    async function acrescentarRobotica(aluno) {
+        try {
+            const r = await (await fetch(APPS_SCRIPT_URL + '?aba=contraturno_filhos')).json();
+            const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            const minhas = ((r && r.turmas) || []).filter(t => norm(t.aluno) === norm(aluno));
+            for (const t of minhas) {
+                const h = await (await fetch(APPS_SCRIPT_URL + '?aba=horarios&turma=' + encodeURIComponent(t.turma))).json();
+                const bloco = document.createElement('div');
+                bloco.style.marginTop = '22px';
+                document.getElementById('area-horarios').appendChild(bloco);
+                if (h && h.status === 'success' && h.horarios && h.horarios.length) renderizarHorarios(h.horarios, '🤖 ' + t.rotulo + ' (contraturno)', bloco);
+                else bloco.innerHTML = '<div style="background:white;padding:15px 20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.05);"><strong style="color:#4f46e5;font-size:16px;">🤖 ' + escaparHTML(t.rotulo) + ' (contraturno)</strong><p style="margin-top:6px;color:#64748b;">Horário da robótica ainda não cadastrado.</p></div>';
+            }
+        } catch (e) { /* sem robótica */ }
+    }
 
     async function encontrarTurmaDoAluno(nomeAluno) {
     try {
@@ -308,8 +325,8 @@
     }
 }
 
-        function renderizarHorarios(horarios, turma) {
-            const area = document.getElementById('area-horarios');
+        function renderizarHorarios(horarios, turma, destino) {
+            const area = destino || document.getElementById('area-horarios');
             
             // Agrupa por dia
             const dias = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
@@ -337,7 +354,7 @@
             
             // Título com a turma
             html += '<div style="background:white;padding:15px 20px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px rgba(0,0,0,0.05);">';
-            html += '<strong style="color:#7c3aed;font-size:16px;">🎒 Turma: ' + turma + '</strong>';
+            html += '<strong style="color:#7c3aed;font-size:16px;">' + (destino ? turma : '🎒 Turma: ' + turma) + '</strong>';
             html += '</div>';
 
             dias.forEach(function(dia) {

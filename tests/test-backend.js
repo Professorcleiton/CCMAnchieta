@@ -51,6 +51,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','virada-ano.g
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','plataformas.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','atas.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','distribuicao.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','contraturno.gs'),'utf8'),ctx);
 const G=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
 const P=b=>{const o=ctx.doPost({parameter:{},postData:{contents:JSON.stringify(b)}}).getContent();try{return JSON.parse(o)}catch(e){return o}};
 // --- acesso anônimo bloqueado
@@ -578,5 +579,46 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   const ana=leg.find(r=>r[0]==='Ana'); assert.deepStrictEqual(ana.slice(1,8),['QPM',20,15,5,0,20,'ok'],'4+5+6 aulas = 15 → 5 H.A. → 20h');
   const pss=leg.find(r=>r[0]==='Novo PSS'); assert.strictEqual(pss[6],15,'função conta em horas');
   assert(leg.some(r=>r[6]==='— VAGA —'&&r[2]==='PRATIC FORM')); assert(String(leg[1][0]).includes('Aulas sem professor: 5'));
+}
+// ---------------- Turmas de robótica do contraturno (contraturno.gs)
+{
+  assert.strictEqual(ctx.CTR_codigoDoNome_('ROBOTICA PARANA EF 2ª Série - Manhã - A - 2642299'),'ROB-2A-M');
+  assert.strictEqual(ctx.CTR_codigoDoNome_('ROBOTICA PARANA EF 4ª Série - Tarde - B'),'ROB-4B-T');
+  assert.strictEqual(ctx.CTR_codigoDoNome_('6º Série A Manhã - 2624496'),'','não é robótica');
+  assert.strictEqual(ctx.CTR_destinoSugerido_('ROB-2A-M'),'ROB-3A-M'); assert.strictEqual(ctx.CTR_destinoSugerido_('ROB-4A-T'),'');
+  const alunos=[{nome:'ana 6a',situacao:'Ativo'},{nome:'CAIO 9A',situacao:'Trans'},{nome:'FULANO NOVO'},{nome:'JOÃO DA SILVA'}];
+  assert.strictEqual(P({operacao:'CTR_IMPORTAR',token:tAna,ano:2026,codigo:'ROB-2A-M',alunos}).status,'forbidden','professor não cadastra');
+  assert.strictEqual(P({operacao:'CTR_IMPORTAR',token:tdir,ano:2026,codigo:'6A',alunos}).status,'error','só código ROB-');
+  let C=P({operacao:'CTR_IMPORTAR',token:tdir,ano:2026,codigo:'rob-2a-m',nome:'ROBOTICA PARANA EF 2ª Série - Manhã - A',professor:'PROF@x.com',alunos});
+  assert.strictEqual(C.status,'success'); assert.strictEqual(C.gravados,4); assert.deepStrictEqual(C.foraDoCadastro,['FULANO NOVO','JOÃO DA SILVA']);
+  let D2=G({aba:'contraturno',ano:'2026',token:tAna});
+  assert.strictEqual(D2.turmas.length,1); const T=D2.turmas[0];
+  assert.strictEqual(T.codigo,'ROB-2A-M'); assert.strictEqual(T.rotulo,'Robótica 2ªA Manhã'); assert.strictEqual(T.professor,'prof@x.com');
+  assert.strictEqual(T.alunos[0].nome,'ANA 6A','nome oficial do cadastro'); assert.strictEqual(T.alunos[0].turmaRegular,'6A');
+  assert.strictEqual(T.alunos[1].situacao,'Trans');
+  // reimportar substitui a turma
+  C=P({operacao:'CTR_IMPORTAR',token:tdir,ano:2026,codigo:'ROB-2A-M',professor:'prof@x.com',alunos:alunos.concat([{nome:'GABI 6A'}])});
+  assert.strictEqual(S.Alunos_Contraturno.rows.length,1+5);
+  // responsável: só os filhos dele, e não pode ver a lista da escola
+  const fil=G({aba:'contraturno_filhos',token:tpai});
+  assert.strictEqual(fil.status,'success'); assert.deepStrictEqual(fil.turmas.map(t=>t.aluno),fil.turmas.length?['JOÃO DA SILVA']:[]);
+  assert(!JSON.stringify(fil).includes('ANA 6A'),'não vaza outros alunos');
+  assert.strictEqual(G({aba:'contraturno',token:tpai}).status,'forbidden');
+  // BI: linha da robótica liga sozinha ao professor da turma
+  const IMR=P({operacao:'IMPORTAR_LANCAMENTOS',token:tdir,plataforma:'Robótica Paraná',previa:true,linhas:[{texto:'ROBOTICA PARANA EF 2ª Série - Manhã - A - 2999999',disciplina:'ROBOTICA',valor:'0,3'}]});
+  if (ctx.CTR_anoAtual_()===2026) { assert.strictEqual(IMR.problemas.length,0,'robótica cadastrada reconhecida no BI'); }
+  // virada da robótica 2026 → 2027
+  let AV=P({operacao:'CTR_AVANCAR',token:tdir,de:2026,para:2027,previa:true});
+  assert.strictEqual(AV.turmas[0].destino,'ROB-3A-M'); assert.strictEqual(AV.turmas[0].levados,2,'ANA e GABI');
+  assert.strictEqual(AV.turmas[0].inativos,1); assert.strictEqual(AV.turmas[0].saiuDaEscola,2);
+  assert.strictEqual(S.Alunos_Contraturno.rows.length,6,'prévia não grava');
+  AV=P({operacao:'CTR_AVANCAR',token:tdir,de:2026,para:2027,destinos:{'ROB-2A-M':'ROB-3B-M'}});
+  assert.strictEqual(AV.gravados,2);
+  assert.deepStrictEqual(G({aba:'contraturno',ano:'2027',token:tdir}).turmas.map(t=>t.codigo),['ROB-3B-M']);
+  assert.strictEqual(P({operacao:'CTR_AVANCAR',token:tdir,de:2026,para:2027,destinos:{'ROB-2A-M':'ROB-3B-M'}}).status,'error','não duplica sem confirmar');
+  assert.strictEqual(P({operacao:'CTR_AVANCAR',token:tdir,de:2026,para:2027,destinos:{'ROB-2A-M':'ROB-3B-M'},substituir:true}).gravados,2);
+  assert.strictEqual(S.Alunos_Contraturno.rows.length,1+5+2);
+  assert.strictEqual(P({operacao:'CTR_EXCLUIR',token:tdir,ano:2027,codigo:'ROB-3B-M'}).removidos,2);
+  console.log('✔ turmas de robótica do contraturno');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');

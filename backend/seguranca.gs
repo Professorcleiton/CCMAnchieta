@@ -95,6 +95,9 @@ var SEG_NIVEL_MINIMO = {
   'RECURSOS_SALVAR': 4,
   'HA_SALVAR': 4,
   'distrib_dados': 3,
+  'CTR_IMPORTAR': 4,
+  'CTR_EXCLUIR': 4,
+  'CTR_AVANCAR': 4,
   'DISTRIB_SALVAR': 4,
   'atas_conferir': 3,
   'ATA_RESOLVER': 3,
@@ -126,7 +129,7 @@ var SEG_ROTAS_PROPRIO_EMAIL = ['avaliacoes_disciplinas_professor', 'avaliacoes_r
 
 // O que um RESPONSÁVEL logado pode chamar (todo o resto é negado)
 var SEG_PERMITIDO_RESPONSAVEL = {
-  GET: ['todos_os_dados', 'listar_documentos_aluno', 'fatos_emitidos', 'horarios', 'alunos', 'provas_filhos'],
+  GET: ['todos_os_dados', 'listar_documentos_aluno', 'fatos_emitidos', 'horarios', 'alunos', 'provas_filhos', 'contraturno_filhos'],
   POST: ['salvar_token_push', 'verificar_atualizacao', 'listar_documentos_aluno', 'upload_documento', 'LOGOUT']
 };
 
@@ -172,6 +175,9 @@ function doGet(e) {
 
   if (rota === 'tabela') return SEG_json_(SEG_lerTabelaGviz_(p.nome));
   if (rota === 'provas_filhos') return SEG_json_(SEG_provasDosFilhos_(sessao));
+  // Turmas de robótica do contraturno (contraturno.gs)
+  if (rota === 'contraturno_filhos') return SEG_json_(typeof CTR_filhos_ === 'function' ? CTR_filhos_(sessao) : { status: 'success', turmas: [] });
+  if (rota === 'contraturno' && sessao.tipo === 'servidor') return SEG_json_(typeof CTR_dados_ === 'function' ? CTR_dados_(p.ano) : { status: 'success', turmas: [] });
   if (rota === 'responsaveis_cadastros') return SEG_json_(SEG_listarVinculos_());
   if (rota === 'noticias_gestao') return SEG_json_(NOT_listarTodas_());
   if (rota === 'frequencia_gestao') return SEG_json_(FREQ_gestao_());
@@ -242,6 +248,11 @@ function doPost(e) {
     if (op === 'HA_SALVAR' && typeof HOR_salvarHA_ === 'function') return SEG_json_(HOR_salvarHA_(sessao, corpo));
     if (op === 'RECURSOS_SALVAR' && typeof HOR_salvarRecursos_ === 'function') return SEG_json_(HOR_salvarRecursos_(sessao, corpo));
     if (op === 'DISTRIB_SALVAR' && typeof DIS_salvar_ === 'function') return SEG_json_(DIS_salvar_(sessao, corpo));
+    if (/^CTR_/.test(op) && typeof CTR_importar_ === 'function') {
+      if (op === 'CTR_IMPORTAR') return SEG_json_(CTR_importar_(sessao, corpo));
+      if (op === 'CTR_EXCLUIR') return SEG_json_(CTR_excluir_(sessao, corpo));
+      if (op === 'CTR_AVANCAR') return SEG_json_(CTR_avancar_(sessao, corpo));
+    }
     if (/^ATA_/.test(op) && typeof ATA_resolver_ === 'function') {
       if (op === 'ATA_RESOLVER') return SEG_json_(ATA_resolver_(sessao, corpo));
       if (op === 'ATA_IGNORAR') return SEG_json_(ATA_ignorar_(sessao, corpo));
