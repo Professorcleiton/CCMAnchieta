@@ -219,6 +219,26 @@ body {
     color: #1e293b;
 }
 
+/* 🆕 Barra lateral: turmas agrupadas por série + busca de aluno */
+.sidebar-busca { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.12); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+.sidebar-busca input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 14px; min-width: 0; }
+.sidebar-busca input::placeholder { color: #cbd5e1; }
+.sidebar-resultados { background: #fff; color: #1e293b; border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
+.resultado-aluno { padding: 8px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; }
+.resultado-aluno:hover { background: #fef9c3; }
+.resultado-aluno b { font-size: 13px; }
+.resultado-aluno small, .resultado-mais { font-size: 11px; color: #64748b; }
+.resultado-mais { padding: 8px 10px; }
+.turma-grupo { list-style: none; margin-bottom: 4px; }
+.turma-grupo-titulo { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 6px; font-weight: 700; font-size: 14px; color: #fff; cursor: pointer; user-select: none; }
+.turma-grupo-titulo:hover { background: rgba(255,255,255,.08); }
+.turma-grupo-titulo i { width: 12px; font-size: 11px; color: #eab308; }
+.turma-grupo-titulo small { margin-left: auto; font-weight: 400; font-size: 11px; color: #cbd5e1; }
+.turma-grupo-lista { list-style: none; padding: 0 0 4px 14px; display: none; }
+.turma-grupo.aberto .turma-grupo-lista { display: block; }
+#lista-turmas-sidebar .turma-grupo-lista .turma-item { padding: 8px 12px !important; margin-bottom: 4px; flex-wrap: wrap; row-gap: 0; font-size: 14px; }
+.turma-item .turma-info { width: 100%; padding-left: 26px; font-weight: 400; font-size: 11px; opacity: .8; }
+
 .btn-logout {
     width: 100%;
     padding: 12px;

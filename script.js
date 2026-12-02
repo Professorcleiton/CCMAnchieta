@@ -7,6 +7,7 @@ const APPS_SCRIPT_URL = SIGA_CONFIG.APPS_SCRIPT_URL;
 const APPS_SCRIPT_PAT_URL = APPS_SCRIPT_URL;
 const SHEET_ID = SIGA_CONFIG.SHEET_ID;
 let usuarioLogado = null, todosOsRegistros = [], cacheAlunosPorTurma = {}, turmaSelecionadaAtiva = '';
+let codigoDaTurma = {};   // nome da turma (col. C) → código (col. D), para agrupar a barra lateral
 let modalSetorAtivo = '', modalRegistrosFiltrados = [], modalItensExibidos = 50;
 let totalRegistrosAnterior = 0;
 let ultimoCarregamento = 0;
@@ -366,6 +367,7 @@ setInterval(async () => {
 // ==== CARREGAMENTO DE ALUNOS ====
 async function carregarAlunosETurmas() {
     cacheAlunosPorTurma = {};
+    codigoDaTurma = {};
 
     try {
         let turmasPermitidas = null;
@@ -391,6 +393,7 @@ async function carregarAlunosETurmas() {
                 const turma = (r.c[2] && r.c[2].v) ? r.c[2].v.toString().trim() : 'Sem Turma';
 
                 if (turmasPermitidas && !turmasPermitidas.includes(turma)) return;
+                if (r.c[3] && r.c[3].v && !codigoDaTurma[turma]) codigoDaTurma[turma] = r.c[3].v.toString().trim().toUpperCase();
 
                 if (!cacheAlunosPorTurma[turma]) cacheAlunosPorTurma[turma] = [];
                 if (!cacheAlunosPorTurma[turma].includes(nome)) cacheAlunosPorTurma[turma].push(nome);
@@ -427,46 +430,138 @@ function alternarAbaMobile(setor, btn) {
     if (col) col.classList.add('active');
 }
 
+// ==== BARRA LATERAL: turmas agrupadas por série + busca de aluno ====
+/** Grupo de uma turma: 6º ano, 7º ano... Ensino Médio IF LGG, Formação de Docentes, Téc. Agronegócio, Robótica. */
+function grupoDaTurma(nome, codigo) {
+    const c = String(codigo || '').toUpperCase().replace(/\s+/g, '');
+    const n = String(nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+    let m;
+    if (/ROBOT/.test(n) || /^ROB/.test(c)) return { chave: 'ROB', titulo: 'Robótica (contraturno)', ordem: 50 };
+    if (/AGRO/.test(c) || /AGRO/.test(n)) return { chave: 'AGRO', titulo: 'Téc. Agronegócio', ordem: 40 };
+    if (/FD$/.test(c) || /FORM|DOCENTE|\bFD\b/.test(n)) return { chave: 'FD', titulo: 'Formação de Docentes', ordem: 30 };
+    if (/NEM$/.test(c) || /\bNEM\b|MEDIO|\bEM\b/.test(n)) return { chave: 'EM', titulo: 'Ensino Médio IF LGG', ordem: 20 };
+    if ((m = c.match(/^([6-9])[A-Z]$/)) || (m = n.match(/\b([6-9])\s*[º°O]?\s*(ANO|SERIE)?\b/))) return { chave: 'EF' + m[1], titulo: m[1] + 'º ano', ordem: +m[1] };
+    return { chave: 'OUTRAS', titulo: 'Outras turmas', ordem: 99 };
+}
+
+let grupoAbertoSidebar = null, turnoDaTurmaSidebar = {};
+
 function renderizarSidebarTurmas() {
     const ul = document.getElementById('lista-turmas-sidebar');
+    if (!ul) return;
+    const turmas = Object.keys(cacheAlunosPorTurma);
+    if (!turmas.length) { ul.innerHTML = '<li class="turma-item">Nenhuma turma</li>'; return; }
 
-    if (!ul) {
-        console.error('❌ Elemento #lista-turmas-sidebar não encontrado!');
-        const sidebarTop = document.querySelector('#app-sidebar .sidebar-top');
-        if (sidebarTop) {
-            const newUl = document.createElement('ul');
-            newUl.className = 'turmas-lista';
-            newUl.id = 'lista-turmas-sidebar';
-            newUl.innerHTML = '<li class="turma-item">Nenhuma turma</li>';
-            sidebarTop.appendChild(newUl);
-            console.log('✅ Elemento #lista-turmas-sidebar recriado!');
-            setTimeout(renderizarSidebarTurmas, 100);
-        }
-        return;
-    }
+    // agrupa e ordena (6º → 9º, médio, FD, AGRO, robótica)
+    const grupos = {};
+    turmas.forEach(t => {
+        const g = grupoDaTurma(t, codigoDaTurma[t]);
+        (grupos[g.chave] = grupos[g.chave] || Object.assign({ turmas: [] }, g)).turmas.push(t);
+    });
+    const lista = Object.values(grupos).sort((a, b) => a.ordem - b.ordem);
+    lista.forEach(g => g.turmas.sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })));
+    const poucas = turmas.length <= 6;   // professor com poucas turmas: tudo aberto
 
-    ul.innerHTML = '';
-    const turmas = Object.keys(cacheAlunosPorTurma).sort();
-    if (!turmas.length) {
-        ul.innerHTML = '<li class="turma-item">Nenhuma turma</li>';
-        return;
+    // turma inicial: a última aberta (se ainda existir) ou a primeira da lista
+    let inicial = turmaSelecionadaAtiva;
+    if (!inicial) {
+        let lembrada = '';
+        try { lembrada = localStorage.getItem('siga_ultima_turma') || ''; } catch (e) { }
+        inicial = cacheAlunosPorTurma[lembrada] ? lembrada : lista[0].turmas[0];
     }
-    turmas.forEach((turma, idx) => {
-        const li = document.createElement('li');
-        li.className = 'turma-item';
-        li.innerHTML = `<i class="fa-solid fa-users-viewfinder"></i> ${turma}`;
-        li.onclick = () => {
-            document.querySelectorAll('.turma-item').forEach(el => el.classList.remove('active'));
-            li.classList.add('active');
-            selecionarTurma(turma);
-        };
-        ul.appendChild(li);
-        if (idx === 0 && !turmaSelecionadaAtiva) {
-            li.classList.add('active');
-            selecionarTurma(turma);
-        }
+    if (!grupoAbertoSidebar) grupoAbertoSidebar = grupoDaTurma(inicial, codigoDaTurma[inicial]).chave;
+
+    const esc = s => (typeof escaparHTML === 'function' ? escaparHTML(s) : String(s));
+    let h = `<li class="sidebar-busca"><i class="fa-solid fa-magnifying-glass"></i><input id="busca-aluno-sidebar" type="search" placeholder="Buscar aluno..." autocomplete="off" oninput="buscarAlunoSidebar(this.value)"></li>
+             <li id="resultados-busca-sidebar" class="sidebar-resultados" style="display:none;"></li>`;
+    lista.forEach(g => {
+        const aberto = poucas || g.chave === grupoAbertoSidebar;
+        h += `<li class="turma-grupo${aberto ? ' aberto' : ''}" data-grupo="${esc(g.chave)}">
+            <div class="turma-grupo-titulo" ${poucas ? '' : `onclick="alternarGrupoSidebar('${esc(g.chave)}')"`}>
+                ${poucas ? '' : `<i class="fa-solid fa-chevron-${aberto ? 'down' : 'right'}"></i>`}<span>${esc(g.titulo)}</span><small>${g.turmas.length} turma${g.turmas.length > 1 ? 's' : ''}</small>
+            </div><ul class="turma-grupo-lista">` +
+            g.turmas.map(t => `<li class="turma-item${t === turmaSelecionadaAtiva ? ' active' : ''}" data-turma="${esc(t)}" onclick="ativarTurmaSidebar(this.dataset.turma)">
+                <i class="fa-solid fa-users-viewfinder"></i><span class="turma-nome">${esc(t)}</span>
+                <small class="turma-info">${turnoDaTurmaSidebar[codigoDaTurma[t]] ? esc(turnoDaTurmaSidebar[codigoDaTurma[t]].toLowerCase()) + ' · ' : ''}${(cacheAlunosPorTurma[t] || []).length} alunos</small></li>`).join('') +
+            '</ul></li>';
+    });
+    ul.innerHTML = h;
+    if (!turmaSelecionadaAtiva) ativarTurmaSidebar(inicial, true);
+    carregarTurnosSidebar();
+}
+
+function alternarGrupoSidebar(chave) {
+    // um grupo aberto por vez
+    grupoAbertoSidebar = grupoAbertoSidebar === chave ? '' : chave;
+    document.querySelectorAll('#lista-turmas-sidebar .turma-grupo').forEach(li => {
+        const aberto = li.dataset.grupo === grupoAbertoSidebar;
+        li.classList.toggle('aberto', aberto);
+        const i = li.querySelector('.turma-grupo-titulo i');
+        if (i) i.className = 'fa-solid fa-chevron-' + (aberto ? 'down' : 'right');
     });
 }
+
+/** Seleciona a turma na barra lateral (abre o grupo dela) e carrega os alunos. */
+function ativarTurmaSidebar(turma, inicial) {
+    if (!cacheAlunosPorTurma[turma]) return false;
+    const chave = grupoDaTurma(turma, codigoDaTurma[turma]).chave;
+    if (grupoAbertoSidebar !== chave && document.querySelector(`#lista-turmas-sidebar .turma-grupo[data-grupo="${chave}"] .turma-grupo-titulo[onclick]`)) alternarGrupoSidebar(chave);
+    document.querySelectorAll('#lista-turmas-sidebar .turma-item').forEach(el => el.classList.toggle('active', el.dataset.turma === turma));
+    try { localStorage.setItem('siga_ultima_turma', turma); } catch (e) { }
+    selecionarTurma(turma);
+    if (inicial) document.getElementById('app-sidebar').classList.remove('open');
+    return true;
+}
+
+/** Turno de cada turma (pela grade de horários), só para mostrar ao lado do nome. */
+let turnosSidebarCarregados = false;
+async function carregarTurnosSidebar() {
+    if (turnosSidebarCarregados) return;
+    turnosSidebarCarregados = true;
+    try {
+        const r = await (await fetch(APPS_SCRIPT_URL + '?aba=horarios')).json();
+        (r.horarios || []).forEach(h => { if (h.turma && h.turno && !turnoDaTurmaSidebar[h.turma]) turnoDaTurmaSidebar[h.turma] = h.turno; });
+        document.querySelectorAll('#lista-turmas-sidebar .turma-item').forEach(el => {
+            const t = el.dataset.turma, turno = turnoDaTurmaSidebar[codigoDaTurma[t]];
+            const info = el.querySelector('.turma-info');
+            if (info && turno) info.textContent = turno.toLowerCase() + ' · ' + (cacheAlunosPorTurma[t] || []).length + ' alunos';
+        });
+    } catch (e) { /* sem turno: só o número de alunos */ }
+}
+
+function buscarAlunoSidebar(texto) {
+    const caixa = document.getElementById('resultados-busca-sidebar');
+    const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const q = norm(texto).trim();
+    if (q.length < 3) { caixa.style.display = 'none'; caixa.innerHTML = ''; return; }
+    const partes = q.split(/\s+/);
+    const achados = [];
+    Object.keys(cacheAlunosPorTurma).forEach(t => cacheAlunosPorTurma[t].forEach(a => {
+        const n = norm(a);
+        if (partes.every(p => n.includes(p))) achados.push({ aluno: a, turma: t });
+    }));
+    achados.sort((x, y) => x.aluno.localeCompare(y.aluno, 'pt-BR'));
+    const esc = s => (typeof escaparHTML === 'function' ? escaparHTML(s) : String(s));
+    caixa.style.display = 'block';
+    caixa.innerHTML = achados.length
+        ? achados.slice(0, 12).map(x => `<div class="resultado-aluno" data-aluno="${esc(x.aluno)}" data-turma="${esc(x.turma)}" onclick="abrirAlunoDaBusca(this.dataset.turma, this.dataset.aluno)"><b>${esc(x.aluno)}</b><small>${esc(x.turma)}</small></div>`).join('') +
+          (achados.length > 12 ? `<div class="resultado-mais">+ ${achados.length - 12}… continue digitando</div>` : '')
+        : '<div class="resultado-mais">Nenhum aluno encontrado</div>';
+}
+
+function abrirAlunoDaBusca(turma, aluno) {
+    ativarTurmaSidebar(turma);
+    const select = document.getElementById('select-alunos');
+    if (select) {
+        const opt = Array.from(select.options).find(o => o.value === aluno);
+        if (opt) { select.value = aluno; filtrarRegistrosPorAluno(); }
+    }
+    const busca = document.getElementById('busca-aluno-sidebar');
+    if (busca) busca.value = '';
+    buscarAlunoSidebar('');
+    document.getElementById('app-sidebar').classList.remove('open');
+}
+
 function selecionarTurma(turma) {
     turmaSelecionadaAtiva = turma;
     const select = document.getElementById('select-alunos');

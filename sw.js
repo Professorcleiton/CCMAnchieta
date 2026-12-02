@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v22'; // v22: mapa de distribuição de aulas
+const CACHE_NAME = 'siga-cache-v23'; // v23: barra lateral agrupada por série
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
