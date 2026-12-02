@@ -97,6 +97,7 @@ var SEG_NIVEL_MINIMO = {
   'distrib_dados': 3,
   'CTR_IMPORTAR': 4,
   'CTR_EXCLUIR': 4,
+  'CTR_PROFESSOR': 4,
   'CTR_AVANCAR': 4,
   'DISTRIB_SALVAR': 4,
   'atas_conferir': 3,
@@ -251,6 +252,7 @@ function doPost(e) {
     if (/^CTR_/.test(op) && typeof CTR_importar_ === 'function') {
       if (op === 'CTR_IMPORTAR') return SEG_json_(CTR_importar_(sessao, corpo));
       if (op === 'CTR_EXCLUIR') return SEG_json_(CTR_excluir_(sessao, corpo));
+      if (op === 'CTR_PROFESSOR') return SEG_json_(CTR_professor_(sessao, corpo));
       if (op === 'CTR_AVANCAR') return SEG_json_(CTR_avancar_(sessao, corpo));
     }
     if (/^ATA_/.test(op) && typeof ATA_resolver_ === 'function') {

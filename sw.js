@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v26'; // v26: turmas de robótica do contraturno
+const CACHE_NAME = 'siga-cache-v27'; // v27: professor das turmas de robótica
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

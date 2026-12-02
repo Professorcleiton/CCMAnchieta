@@ -596,6 +596,11 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert.strictEqual(T.codigo,'ROB-2A-M'); assert.strictEqual(T.rotulo,'Robótica 2ªA Manhã'); assert.strictEqual(T.professor,'prof@x.com');
   assert.strictEqual(T.alunos[0].nome,'ANA 6A','nome oficial do cadastro'); assert.strictEqual(T.alunos[0].turmaRegular,'6A');
   assert.strictEqual(T.alunos[1].situacao,'Trans');
+  assert.strictEqual(P({operacao:'CTR_PROFESSOR',token:tAna,ano:2026,codigo:'ROB-2A-M',professor:'leo@x.com'}).status,'forbidden');
+  assert.strictEqual(P({operacao:'CTR_PROFESSOR',token:tdir,ano:2026,codigo:'ROB-2A-M',professor:'nao é email'}).status,'error');
+  assert.strictEqual(P({operacao:'CTR_PROFESSOR',token:tdir,ano:2026,codigo:'ROB-2A-M',professor:'LEO@x.com'}).alterados,4);
+  assert.strictEqual(G({aba:'contraturno',ano:'2026',token:tdir}).turmas[0].professor,'leo@x.com');
+  assert.strictEqual(G({aba:'contraturno',ano:'2026',token:tdir}).turmas[0].alunos.length,4,'alunos intactos');
   // reimportar substitui a turma
   C=P({operacao:'CTR_IMPORTAR',token:tdir,ano:2026,codigo:'ROB-2A-M',professor:'prof@x.com',alunos:alunos.concat([{nome:'GABI 6A'}])});
   assert.strictEqual(S.Alunos_Contraturno.rows.length,1+5);
