@@ -47,8 +47,10 @@
         const turnoBase = {};
         base.grupos.forEach(g => g.turmas.forEach(t => { turnoBase[t] = /tarde/i.test(g.nome) ? 'Tarde' : 'Manhã'; }));
         let lista = (turmasAno || []).filter(t => t.ativa !== false && t.codigo).map(t => ({ codigo: String(t.codigo).toUpperCase(), turno: t.turno || turnoBase[String(t.codigo).toUpperCase()] || 'Manhã' }));
+        const encerrada = {};
+        base.turmas.forEach(t => { if (t.encerrada) encerrada[t.codigo] = t.encerrada; });
         if (!lista.length) {
-            lista = base.turmas.map(t => ({ codigo: t.codigo, turno: turnoBase[t.codigo] }));
+            lista = base.turmas.filter(t => !t.encerrada).map(t => ({ codigo: t.codigo, turno: turnoBase[t.codigo] }));
             ['1AGRO', '2AGRO'].forEach(c => { if (!lista.some(t => t.codigo === c)) lista.push({ codigo: c, turno: 'Manhã' }); });
         }
         const rotBase = {};
@@ -70,15 +72,17 @@
         });
         gruposOrd.forEach(g => {
             g.turmas.sort((x, y) => ordemSerie(x).localeCompare(ordemSerie(y)));
-            g.curso = [...new Set(g.turmas.map(t => cursoBase[t]).filter(Boolean))].join(' · ');
+            const fechados = base.turmas.filter(t => t.cursoEncerrado).map(t => t.cursoEncerrado);
+            g.curso = [...new Set(g.turmas.map(t => cursoBase[t]).filter(Boolean))].join(' · ')
+                .split(' · ').filter(x => !fechados.some(f => x.includes(f))).join(' · ');
             delete g.chave;
         });
 
         // De qual coluna do mapa base cada turma nova copia as aulas
         const origem = codigo => {
-            if (rotBase[codigo]) return codigo;
+            if (rotBase[codigo] && !encerrada[codigo]) return codigo;
             const inf = infoTurma(codigo);
-            const mesma = base.turmas.find(t => { const b = infoTurma(t.codigo); return b.serie === inf.serie && b.curso === inf.curso; });
+            const mesma = base.turmas.find(t => { const b = infoTurma(t.codigo); return !t.encerrada && b.serie === inf.serie && b.curso === inf.curso; });
             return mesma ? mesma.codigo : '';
         };
         const celulas = [];
@@ -102,7 +106,7 @@
         return {
             versaoMapa: 1, criadoDe: base.ano,
             grupos: gruposOrd,
-            turmas: turmasOrd.map(c => ({ codigo: c, rotulo: ['FD', 'AGRO'].includes(infoTurma(c).curso) || !rotBase[c] ? rotuloTurma(c) : rotBase[c] })),
+            turmas: turmasOrd.map(c => ({ codigo: c, rotulo: ['FD', 'AGRO'].includes(infoTurma(c).curso) || !rotBase[c] || encerrada[c] ? rotuloTurma(c) : rotBase[c] })),
             disciplinas: base.disciplinas.map(d => ({ id: d.id || d.codigo, codigo: d.codigo, nome: d.nome })),
             celulas, professores,
             funcoes: (base.funcoes || []).map(f => Object.assign({}, f, { professor: '' }))
