@@ -82,7 +82,9 @@
         return sel && sel.value ? sel.value : '';
     }
     function atualizarBotao() {
-        const tem = !!alunoAtual() && setoresLiberados().length > 0;
+        const multi = document.getElementById('selecao-multipla');
+        const emVarios = multi && multi.style.display !== 'none' && multi.style.display !== '';
+        const tem = !!alunoAtual() && setoresLiberados().length > 0 && !emVarios;
         const b = document.getElementById('btn-apontamento-rapido');
         const f = document.getElementById('fab-apontamento');
         if (b) b.style.display = tem ? 'inline-flex' : 'none';
@@ -218,7 +220,7 @@
             bm.type = 'button';
             bm.className = 'btn-apontamento-rapido';
             bm.style.flex = '1';
-            bm.innerHTML = '<i class="fa-solid fa-list-check"></i> Apontamentos prontos';
+            bm.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Fazer apontamento para os marcados';
             bm.onclick = abrirParaMarcados;
             multi.insertAdjacentElement('beforebegin', bm);
         }
@@ -245,6 +247,8 @@
         sel.addEventListener('change', atualizarBotao);
         // a lista de alunos é refeita ao trocar de turma
         new MutationObserver(atualizarBotao).observe(sel, { childList: true, attributes: true, attributeFilter: ['style'] });
+        const multiDiv = document.getElementById('selecao-multipla');
+        if (multiDiv) new MutationObserver(atualizarBotao).observe(multiDiv, { attributes: true, attributeFilter: ['style'] });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
         atualizarBotao();
         carregarLista();

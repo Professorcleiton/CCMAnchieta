@@ -172,6 +172,8 @@
                                 </div>
                                 <div id="lista-checkboxes" style="max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:10px;"></div>
                                 
+                                <!-- modo antigo (texto + setor) escondido: o apontamento é feito pela janela "Fazer apontamento" (apontamento-rapido.js) -->
+                                <div style="display:none;">
                                 <div style="margin-bottom:10px;">
                                     <label style="font-weight:bold;display:block;margin-bottom:5px;">📝 Apontamento:</label>
                                     <textarea id="texto-apontamento-multiplo" placeholder="Descreva o apontamento para todos os alunos selecionados..." style="width:100%;height:80px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;resize:vertical;font-size:14px;"></textarea>
@@ -186,9 +188,10 @@
                                         <option value="direcao">Professores</option>
                                     </select>
                                 </div>
+                                </div>
                                 
                                 <div style="display:flex;gap:10px;">
-                                    <button id="btn-salvar-apontamento-multiplo" onclick="salvarApontamentoMultiplo()" style="background:#005088;color:white;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;font-weight:bold;flex:1;">💾 Salvar Apontamento</button>
+                                    <button id="btn-salvar-apontamento-multiplo" onclick="salvarApontamentoMultiplo()" style="display:none;background:#005088;color:white;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;font-weight:bold;flex:1;">💾 Salvar Apontamento</button>
                                     <button onclick="fecharSelecaoMultipla()" style="background:#94a3b8;color:white;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;font-weight:bold;">↩️ Voltar</button>
                                 </div>
                             </div>
@@ -400,11 +403,7 @@
                     <div class="board-container" id="siga-columns-grid">
                         <section class="sector-column active" id="col-meivs">
                             <div class="column-header" style="background:#0284c7;">MEIV'S</div>
-                            <div style="padding: 15px; text-align: center; border-bottom: 1px solid #e2e8f0;">
-                                <button onclick="abrirCaixaTexto('meivs')" style="background: #0284c7; color: white; padding: 14px 20px; border: none; border-radius: 8px; font-weight: bold; width: 100%; font-size: 16px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                                    <i class="fa-solid fa-pen-to-square"></i> + Novo Apontamento
-                                </button>
-                            </div>
+                            <!-- novo apontamento: botão "+ Apontamento" ao lado do aluno (apontamento-rapido.js); a caixa abaixo fica escondida e é usada por ele para salvar -->
                             <div class="overlay-apontamento" id="overlay-text-meivs" style="display: none;">
                                 <div class="caixa-dialogo">
                                     <h3 style="color: #0284c7; margin-top: 0; text-align: center;"><i class="fa-solid fa-shield-halved"></i> Apontamento MEIV'S</h3>
@@ -420,11 +419,7 @@
                         
                         <section class="sector-column" id="col-pedagogico">
                             <div class="column-header" style="background:#0d9488;">PEDAGÓGICO</div>
-                            <div style="padding: 15px; text-align: center; border-bottom: 1px solid #e2e8f0;">
-                                <button onclick="abrirCaixaTexto('pedagogico')" style="background: #0d9488; color: white; padding: 14px 20px; border: none; border-radius: 8px; font-weight: bold; width: 100%; font-size: 16px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                                    <i class="fa-solid fa-pen-to-square"></i> + Novo Apontamento
-                                </button>
-                            </div>
+                            <!-- novo apontamento: botão "+ Apontamento" ao lado do aluno (apontamento-rapido.js); a caixa abaixo fica escondida e é usada por ele para salvar -->
                             <div class="overlay-apontamento" id="overlay-text-pedagogico" style="display: none;">
                                 <div class="caixa-dialogo">
                                     <h3 style="color: #0d9488; margin-top: 0; text-align: center;"><i class="fa-solid fa-book-open"></i> Apontamento Pedagógico</h3>
@@ -440,11 +435,7 @@
                         
                         <section class="sector-column" id="col-adm">
                             <div class="column-header" style="background:#4f46e5;">ADM</div>
-                            <div style="padding: 15px; text-align: center; border-bottom: 1px solid #e2e8f0;">
-                                <button onclick="abrirCaixaTexto('adm')" style="background: #4f46e5; color: white; padding: 14px 20px; border: none; border-radius: 8px; font-weight: bold; width: 100%; font-size: 16px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                                    <i class="fa-solid fa-pen-to-square"></i> + Novo Apontamento
-                                </button>
-                            </div>
+                            <!-- novo apontamento: botão "+ Apontamento" ao lado do aluno (apontamento-rapido.js); a caixa abaixo fica escondida e é usada por ele para salvar -->
                             <div class="overlay-apontamento" id="overlay-text-adm" style="display: none;">
                                 <div class="caixa-dialogo">
                                     <h3 style="color: #4f46e5; margin-top: 0; text-align: center;"><i class="fa-solid fa-folder-open"></i> Apontamento ADM</h3>
@@ -460,11 +451,7 @@
                         
                         <section class="sector-column" id="col-direcao">
                             <div class="column-header" style="background:#b91c1c;">PROFESSORES</div>
-                            <div style="padding: 15px; text-align: center; border-bottom: 1px solid #e2e8f0;">
-                                <button onclick="abrirCaixaTexto('direcao')" style="background: #b91c1c; color: white; padding: 14px 20px; border: none; border-radius: 8px; font-weight: bold; width: 100%; font-size: 16px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                                    <i class="fa-solid fa-pen-to-square"></i> + Novo Apontamento
-                                </button>
-                            </div>
+                            <!-- novo apontamento: botão "+ Apontamento" ao lado do aluno (apontamento-rapido.js); a caixa abaixo fica escondida e é usada por ele para salvar -->
                             <div class="overlay-apontamento" id="overlay-text-direcao" style="display: none;">
                                 <div class="caixa-dialogo">
                                     <h3 style="color: #b91c1c; margin-top: 0; text-align: center;"><i class="fa-solid fa-chalkboard-user"></i> Apontamento Professores</h3>
@@ -1152,7 +1139,7 @@
     <script src="db.js?v=13"></script>
     <script src="script.js?v=16"></script>
     <script src="horarios-gestao.js?v=5"></script>
-    <script src="apontamento-rapido.js?v=1"></script>
+    <script src="apontamento-rapido.js?v=2"></script>
     <script src="virada-ano.js?v=1"></script>
 
 <!-- PARTE 2 CONTINUA ABAIXO -->
