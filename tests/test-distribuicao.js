@@ -1,0 +1,62 @@
+// node tests/test-distribuicao.js — Mapa de Distribuição de Aulas
+const assert = require('assert');
+const N = require('../distribuicao-nucleo.js');
+const base = require('../dados/mapa-distribuicao-2026.json');
+
+// mapa de 2026 importado do papel
+assert.strictEqual(base.turmas.length, 21);
+const somaTurma = t => base.celulas.filter(c => c.turma === t).reduce((s, c) => s + c.partes.reduce((x, p) => x + p.aulas, 0), 0);
+assert.strictEqual(somaTurma('7A'), 30);
+assert.strictEqual(somaTurma('6A'), 34, '30 + "2 + 2" de Leitura e Recomposição (4 aulas de 2 professores)');
+const pratica = base.celulas.find(c => c.disciplina === '1669' && c.turma === '3FD');
+assert.deepStrictEqual(pratica.partes.map(p => [p.rotulo, p.aulas]), [['5p 3np', 8], ['5p 3np', 8]], 'np conta na carga, 2 professores');
+assert.strictEqual(base.celulas.find(c => c.disciplina === '4774' && c.turma === '3FD').partes[0].aulas, 3, '2p 1np = 3');
+assert.strictEqual(N.aulasDoRotulo('2p 1np'), 3);
+assert.strictEqual(N.haEsperada(30), 10);
+
+// 2027 sem turmas definidas: mesmas turmas + 1ª e 2ª AGRO
+const usuarios = [{ email: 'ana@x', nome: 'Ana', setor: 'professores', disciplinas: 'Matemática' }, { email: 'sec@x', nome: 'Secretária', setor: 'secretaria' }];
+let e = N.montarAno(base, [], usuarios);
+assert.strictEqual(e.turmas.length, 23);
+assert(e.grupos.some(g => g.nome === 'Téc. Agronegócio – Manhã' && g.turmas.join() === '1AGRO,2AGRO'));
+assert.strictEqual(e.celulas.filter(c => c.turma === '1AGRO').length, 17, '10 da base + 7 próprias do curso, para preencher');
+assert(e.celulas.filter(c => c.turma === '1AGRO').every(c => c.preencher && c.partes[0].aulas === 0));
+assert.strictEqual(e.professores.length, 1, 'só professores do cadastro');
+assert.strictEqual(e.turmas.find(t => t.codigo === '1FD').rotulo, '1ªA FD'); assert.strictEqual(e.turmas.find(t => t.codigo === '1NEM').rotulo, '1ªA');
+assert.strictEqual(e.funcoes.length, 10);
+
+// 2027 com as turmas da Virada (9D nova, 7D fechada)
+e = N.montarAno(base, [{ codigo: '6A', turno: 'Manhã' }, { codigo: '9D', turno: 'Tarde' }, { codigo: '3BNEM', turno: 'Manhã' }, { codigo: '2AGRO', turno: 'Manhã' }], usuarios);
+assert.deepStrictEqual(e.turmas.map(t => t.codigo), ['6A', '3BNEM', '2AGRO', '9D']);
+assert.strictEqual(e.turmas.find(t => t.codigo === '9D').rotulo, '9ºD');
+const soma = (est, t) => est.celulas.filter(c => c.turma === t).reduce((s, c) => s + c.partes.reduce((x, p) => x + p.aulas, 0), 0);
+assert.strictEqual(soma(e, '9D'), somaTurma('9A'), '9D copia o 9º ano');
+assert.strictEqual(soma(e, '2AGRO'), 0, '2ª AGRO começa vazia');
+
+// totais: aulas + H.A. + funções; limite de 40h
+e.professores.push({ id: 'p2', nome: 'Bia', vinculo: 'PSS', carga: '', disciplinas: '' });
+const ana = e.professores[0];
+ana.vinculo = 'QPM'; ana.carga = 20;
+e.celulas.filter(c => c.disciplina === '201').forEach(c => { c.partes[0].professor = ana.id; });   // Mat: 6A 4 + 3BNEM 4 + 9D 5 = 13
+let t = N.totais(e);
+assert.strictEqual(t[ana.id].aulas, 13); assert.strictEqual(t[ana.id].ha, 4); assert.strictEqual(t[ana.id].jornada, 17);
+assert.deepStrictEqual(N.situacao(ana, t[ana.id]), { nivel: 'falta', texto: 'faltam 3h' });
+e.funcoes[2].professor = ana.id;   // Coord. FD 15h
+t = N.totais(e);
+assert.strictEqual(t[ana.id].jornada, 32); assert.strictEqual(N.situacao(ana, t[ana.id]).nivel, 'aviso');
+ana.carga = 40; e.funcoes[5].professor = ana.id;   // PAEE 25h
+t = N.totais(e);
+assert.strictEqual(N.situacao(ana, t[ana.id]).nivel, 'erro', '57h passa de 40');
+e.funcoes[8].professor = 'p2';   // Robótica contraturno: 6 aulas → conta como aula (gera H.A.)
+t = N.totais(e);
+assert.deepStrictEqual([t.p2.aulas, t.p2.ha, t.p2.jornada], [6, 2, 8]);
+const r = N.resumoGeral(e);
+assert.strictEqual(r.distribuidas, 13); assert.strictEqual(r.vagas, r.total - 13);
+
+assert(N.habilitado({ disciplinas: 'Matemática, Física' }, 'Mat.'));
+assert(N.habilitado({ disciplinas: 'Língua Portuguesa' }, 'L.Port'));
+assert(N.habilitado({ disciplinas: 'Inglês' }, 'L. Ingl.'));
+assert(N.habilitado({ disciplinas: 'Educação Física' }, 'Educ. Física'));
+assert(!N.habilitado({ disciplinas: 'Física' }, 'Educ. Física'));
+assert(!N.habilitado({ disciplinas: 'História' }, 'Mat.'));
+console.log('DISTRIBUIÇÃO DE AULAS: TODOS OS TESTES PASSARAM —', base.celulas.length, 'células do mapa 2026');

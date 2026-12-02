@@ -9,7 +9,7 @@ codigo=codigo.replace('function doGet(e)','function doGetOriginal(e)').replace('
 const cache={};
 let gidSeq=1000;
 function sheet(name,rows,gid){return{name,rows,_gid:gid||(gidSeq++),getSheetId(){return this._gid},getDataRange(){return{getValues:()=>rows.map(r=>r.slice())}},appendRow(r){rows.push(r.slice())},setFrozenRows(){},
- getLastRow(){return rows.length},deleteRow(i){rows.splice(i-1,1)},clearContents(){rows.length=0},
+ getLastRow(){return rows.length},getLastColumn(){return Math.max(0,...rows.map(r=>r.length))},deleteRow(i){rows.splice(i-1,1)},clearContents(){rows.length=0},
  getRange(l,c,nr,nc){const bloco=()=>rows.slice(l-1,l-1+(nr||1)).map(r=>Array.from({length:nc||1},(_,k)=>r[c-1+k]===undefined?'':r[c-1+k]));
   return{clearContent(){for(let i=0;i<(nr||1);i++){const r=rows[l-1+i];if(r)for(let k=0;k<(nc||1);k++)r[c-1+k]='';}},setValues(v){v.forEach((linha,di)=>{rows[l-1+di]=rows[l-1+di]||[];linha.forEach((x,i)=>rows[l-1+di][c-1+i]=x)})},setValue(v){rows[l-1][c-1]=v},getValues:bloco,getDisplayValues:()=>bloco().map(r=>r.map(String)),setFontWeight(){return this},setBackground(){return this},setFontColor(){return this},setNumberFormat(){return this}}}}}
 const S={};
@@ -50,6 +50,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','horarios.gs'
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','virada-ano.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','plataformas.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','atas.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','distribuicao.gs'),'utf8'),ctx);
 const G=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
 const P=b=>{const o=ctx.doPost({parameter:{},postData:{contents:JSON.stringify(b)}}).getContent();try{return JSON.parse(o)}catch(e){return o}};
 // --- acesso anônimo bloqueado
@@ -548,5 +549,32 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert.strictEqual(G({aba:'atas_conferir',token:ts}).pendentes.find(p=>p.id==='DOC2').numero,'31/2026');
   assert.strictEqual(P({operacao:'ATA_IGNORAR',token:ts,id:'DOC2'}).status,'success');
   assert.strictEqual(ctx.ATA_jaTratado_('DOC1'),true);
+}
+
+// ===== distribuicao.gs
+{
+  let D=G({aba:'distrib_dados',token:ts,ano:'2027'});
+  assert.strictEqual(D.status,'success'); assert.strictEqual(D.estado,null); assert.strictEqual(D.versao,0); assert(D.usuarios.length);
+  assert.strictEqual(G({aba:'distrib_dados',token:tAna}).status,'forbidden');
+  const est={grupos:[],turmas:[{codigo:'6A',rotulo:'6ºA'},{codigo:'1FD',rotulo:'1ªA'}],disciplinas:[{id:'201',codigo:'201',nome:'Mat.'},{id:'1669',codigo:'1669',nome:'PRATIC FORM'}],
+    celulas:[{disciplina:'201',turma:'6A',partes:[{rotulo:'4',aulas:4,professor:'p1'}]},{disciplina:'1669',turma:'1FD',partes:[{rotulo:'5',aulas:5,professor:'p1'},{rotulo:'5',aulas:5}]}],
+    professores:[{id:'p1',nome:'Ana',vinculo:'QPM',carga:20,ativo:true},{id:'p2',nome:'Novo PSS',vinculo:'PSS',carga:'',ativo:true}],
+    funcoes:[{funcao:'Coord. FD',turno:'Manhã',horas:15,professor:'p2'},{funcao:'Robótica',turno:'Tarde',horas:6,aulas:true,professor:'p1'}]};
+  assert.strictEqual(P({operacao:'DISTRIB_SALVAR',token:ts,ano:2027,versao:0,estado:est}).status,'forbidden');
+  let R=P({operacao:'DISTRIB_SALVAR',token:tdir,ano:2027,versao:0,estado:est}); assert.strictEqual(R.status,'success'); assert.strictEqual(R.versao,1);
+  assert.strictEqual(P({operacao:'DISTRIB_SALVAR',token:tdir,ano:2027,versao:0,estado:est}).status,'conflito','versão antiga');
+  assert.strictEqual(P({operacao:'DISTRIB_SALVAR',token:tdir,ano:2027,versao:1,estado:est}).versao,2);
+  const ruim=JSON.parse(JSON.stringify(est)); ruim.celulas[0].partes[0].professor='x9';
+  assert.strictEqual(P({operacao:'DISTRIB_SALVAR',token:tdir,ano:2027,versao:2,estado:ruim}).status,'error');
+  D=G({aba:'distrib_dados',token:ts,ano:'2027'}); assert.strictEqual(D.versao,2); assert.deepStrictEqual(D.estado.celulas[1].partes[1],{rotulo:'5',aulas:5});
+  // pedaços grandes
+  const grande=JSON.parse(JSON.stringify(est)); grande.disciplinas.push({id:'X',codigo:'',nome:'a'.repeat(60000)});
+  assert.strictEqual(P({operacao:'DISTRIB_SALVAR',token:tdir,ano:2027,versao:2,estado:grande}).status,'success');
+  assert.strictEqual(G({aba:'distrib_dados',token:ts,ano:'2027'}).estado.disciplinas[2].nome.length,60000,'JSON dividido em colunas');
+  P({operacao:'DISTRIB_SALVAR',token:tdir,ano:2027,versao:3,estado:est});
+  const leg=S.Distribuicao_2027.rows;
+  const ana=leg.find(r=>r[0]==='Ana'); assert.deepStrictEqual(ana.slice(1,8),['QPM',20,15,5,0,20,'ok'],'4+5+6 aulas = 15 → 5 H.A. → 20h');
+  const pss=leg.find(r=>r[0]==='Novo PSS'); assert.strictEqual(pss[6],15,'função conta em horas');
+  assert(leg.some(r=>r[6]==='— VAGA —'&&r[2]==='PRATIC FORM')); assert(String(leg[1][0]).includes('Aulas sem professor: 5'));
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');

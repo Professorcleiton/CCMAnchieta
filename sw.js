@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v21'; // v21: atas para conferir
+const CACHE_NAME = 'siga-cache-v22'; // v22: mapa de distribuição de aulas
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
