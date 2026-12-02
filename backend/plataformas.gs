@@ -232,7 +232,11 @@ function PLAT_contextoTurmas_() {
   PLAT_linhas_('Horarios').forEach(function (h) { if (h[1]) grade[PLAT_cod_(h[1])] = true; });
   var porCanon = {};
   Object.keys(grade).forEach(function (c) { (porCanon[PLAT_canonTurma_(c)] = porCanon[PLAT_canonTurma_(c)] || []).push(c); });
-  var ctx = { grade: grade, porCanon: porCanon, seed: {}, extra: {} };
+  var ctx = { grade: grade, porCanon: porCanon, seed: {}, extra: {}, robotica: {} };
+  // turmas de robótica do contraturno cadastradas (contraturno.gs): ligam sozinhas ao professor
+  if (typeof CTR_dados_ === 'function') {
+    try { CTR_dados_().turmas.forEach(function (t) { if (t.professor) ctx.robotica[t.codigo] = { professor: t.professor, nome: t.rotulo }; }); } catch (e) { }
+  }
   // aba "frequencia": A = nome da turma, E = código SEED ("2625776/775" = dois códigos)
   PLAT_linhas_('frequencia').forEach(function (l) {
     var nome = String(l[0] || '').trim();
@@ -271,6 +275,10 @@ function PLAT_acharTurma_(texto, curso, ctx) {
   var m = String(texto || '').match(/(\d{6,})\s*$/), seed = m ? m[1] : '';
   if (seed && ctx.seed[seed]) return { turma: ctx.seed[seed], seed: seed };
   if (seed && ctx.extra[seed]) return { extra: ctx.extra[seed], seed: seed };
+  if (typeof CTR_codigoDoNome_ === 'function' && ctx.robotica) {
+    var rob = CTR_codigoDoNome_(String(curso || '') + ' ' + String(texto || ''));
+    if (rob && ctx.robotica[rob]) return { extra: ctx.robotica[rob], seed: seed, rob: rob };
+  }
   return { turma: PLAT_turmaPorNome_(texto, curso, ctx), seed: seed };
 }
 
@@ -479,7 +487,7 @@ function PLAT_importar_(sessao, corpo) {
       turma = 'X' + (achada.seed || i);
       if (achada.seed) aprender.push([achada.seed, '', professor, rotulo]);
     } else if (achada.extra) {
-      professor = achada.extra.professor; rotulo = achada.extra.nome; turma = 'X' + achada.seed;
+      professor = achada.extra.professor; rotulo = achada.extra.nome; turma = 'X' + (achada.seed || achada.rob || i);
     } else if (achada.turma) {
       turma = achada.turma;
     }

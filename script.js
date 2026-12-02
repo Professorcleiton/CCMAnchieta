@@ -400,9 +400,30 @@ async function carregarAlunosETurmas() {
             }
         });
 
+        await carregarTurmasContraturno(turmasPermitidas);
         console.log('📊 Turmas carregadas:', Object.keys(cacheAlunosPorTurma));
         renderizarSidebarTurmas();
     } catch (e) { console.error(e); }
+}
+
+/**
+ * Turmas de robótica do contraturno (aba Alunos_Contraturno): o aluno é o MESMO
+ * da turma regular; a turma de robótica só aparece como mais uma turma na lateral.
+ * Professor comum vê só as turmas em que é o professor (ou que estão na lista dele).
+ */
+async function carregarTurmasContraturno(turmasPermitidas) {
+    try {
+        const r = await (await fetch(APPS_SCRIPT_URL + '?aba=contraturno')).json();
+        if (!r || r.status !== 'success') return;
+        const email = String((usuarioLogado && usuarioLogado.email) || '').toLowerCase();
+        (r.turmas || []).forEach(t => {
+            if (turmasPermitidas && t.professor !== email && !turmasPermitidas.includes(t.codigo) && !turmasPermitidas.includes(t.rotulo)) return;
+            const ativos = (t.alunos || []).filter(a => /^ativo$/i.test(a.situacao || 'Ativo')).map(a => a.nome);
+            if (!ativos.length) return;
+            cacheAlunosPorTurma[t.rotulo] = ativos;
+            codigoDaTurma[t.rotulo] = t.codigo;
+        });
+    } catch (e) { /* contraturno.gs ainda não instalado */ }
 }
 
 function encontrarTurmaDoAluno(nome) {
