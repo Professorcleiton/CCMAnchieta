@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v27'; // v27: professor das turmas de robótica
+const CACHE_NAME = 'siga-cache-v28'; // v28: só o novo jeito de fazer apontamento
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
