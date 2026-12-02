@@ -3742,24 +3742,24 @@
     "curso": "ROBOTICA PARANA EF (3025)",
     "turmas": [
      {
-      "codigo": "ROB-1A-T",
-      "rotulo": "1ªA"
+      "codigo": "ROB-1C-T",
+      "rotulo": "1ªC"
      },
      {
-      "codigo": "ROB-1B-T",
-      "rotulo": "1ªB"
+      "codigo": "ROB-1D-T",
+      "rotulo": "1ªD"
      },
      {
-      "codigo": "ROB-3A-T",
-      "rotulo": "3ªA"
+      "codigo": "ROB-3B-T",
+      "rotulo": "3ªB"
      },
      {
-      "codigo": "ROB-4A-T",
-      "rotulo": "4ªA"
+      "codigo": "ROB-4B-T",
+      "rotulo": "4ªB"
      }
     ]
    }
   ],
-  "nota": "Previsão 2027: 9 turmas (2026 teve 6). Séries do curso de Robótica, não da escola. 2 aulas por turma (2026: 3 turmas / 6 aulas)."
+  "nota": "Previsão 2027: 9 turmas (2026 teve 6). Letras como na SEED: manhã A (e B), tarde na letra seguinte (2026: 2ªA manhã, 2ªB tarde). Séries do curso de Robótica, não da escola. 2 aulas por turma (2026: 3 turmas / 6 aulas)."
  }
 }

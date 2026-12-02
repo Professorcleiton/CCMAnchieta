@@ -161,6 +161,7 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     assert.strictEqual(ct.filter(t => t.turno === 'Manhã').length, 5);
     assert.strictEqual(ct.filter(t => t.turno === 'Tarde').length, 4);
     assert(ct.every(t => t.professor === 'Cleiton' && t.aulas === 2));
+    assert.deepStrictEqual(ct.filter(t => t.turno === 'Tarde').map(t => t.codigo), ['ROB-1C-T', 'ROB-1D-T', 'ROB-3B-T', 'ROB-4B-T'], 'letras da tarde como na SEED');
 
     const cfgR = H.comLabRobotica({ recursos: [{ recurso: 'Lab. Informática', simultaneas: 2 }], disciplinas: [] });
     assert.strictEqual(H.recursoDoLocal('Lab. Robótica', cfgR.recursos), 'Lab. Robótica');
@@ -188,10 +189,10 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     const g = H.gradeVazia();
     const ocupada = salvas[0];
     g[ocupada.dia][ocupada.aula] = { disciplina: H.DISC_CONTRATURNO, professor: '', local: 'Lab. Robótica' };
-    const an = H.analisarGrade({ turma: 'ROB-1A-T', turno: 'Manhã', grade: g, outras: salvas, cfg: cfgR, professores: [], horasAtividade: [] });
+    const an = H.analisarGrade({ turma: 'ROB-1C-T', turno: 'Manhã', grade: g, outras: salvas, cfg: cfgR, professores: [], horasAtividade: [] });
     assert(an.celulas[ocupada.dia + '|' + ocupada.aula].conflitos.some(c => /Rob/.test(c)), 'conflito do Lab. de Robótica');
     // turnos diferentes não conflitam
-    const an2 = H.analisarGrade({ turma: 'ROB-1A-T', turno: 'Tarde', grade: g, outras: salvas, cfg: cfgR, professores: [], horasAtividade: [] });
+    const an2 = H.analisarGrade({ turma: 'ROB-1C-T', turno: 'Tarde', grade: g, outras: salvas, cfg: cfgR, professores: [], horasAtividade: [] });
     assert(!(an2.celulas[ocupada.dia + '|' + ocupada.aula] || { conflitos: [] }).conflitos.length, 'manhã e tarde não conflitam');
     console.log('✔ robótica do contraturno:', salvas.map(h => h.turma + ' ' + h.dia + ' ' + h.aula).join(' | '));
 }
