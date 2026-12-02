@@ -149,4 +149,50 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     const sug2 = H.sugerirHA('Rui', cheia, [], {});
     assert(!sug2.some(h => h.dia === 'Segunda' && cheia.length >= 11 && sug2.filter(x => x.dia === 'Segunda').length > 1), 'no máximo 1 H.A. na segunda (11 aulas)');
 }
+
+// ---------------- Robótica do contraturno: Lab. de Robótica, uma turma por vez
+{
+    const N = require('../distribuicao-nucleo.js');
+    const base = require('../dados/mapa-distribuicao-2026.json');
+    const mapa = N.montarAno(Object.assign({ ano: 2027 }, base), [], [{ email: 'cleiton@x', nome: 'Cleiton', setor: 'professores', disciplinas: 'Robótica' }]);
+    mapa.celulas.filter(c => /^ROB/.test(c.turma)).forEach(c => c.partes.forEach(p => { p.professor = 'cleiton@x'; }));
+    const ct = H.turmasContraturno(mapa);
+    assert.strictEqual(ct.length, 9, '9 turmas de robótica');
+    assert.strictEqual(ct.filter(t => t.turno === 'Manhã').length, 5);
+    assert.strictEqual(ct.filter(t => t.turno === 'Tarde').length, 4);
+    assert(ct.every(t => t.professor === 'Cleiton' && t.aulas === 2));
+
+    const cfgR = H.comLabRobotica({ recursos: [{ recurso: 'Lab. Informática', simultaneas: 2 }], disciplinas: [] });
+    assert.strictEqual(H.recursoDoLocal('Lab. Robótica', cfgR.recursos), 'Lab. Robótica');
+    assert.strictEqual(H.recursoDoLocal('Lab', cfgR.recursos), 'Lab. Informática', '"Lab" continua sendo o de Informática');
+    assert.strictEqual(H.recursoDoLocal('Lab. Robótica', [{ recurso: 'Lab. Informática', simultaneas: 1 }]), '', 'robótica nunca ocupa o Lab. de Informática');
+    assert.strictEqual(H.regraDaDisciplina(H.DISC_CONTRATURNO, 'ROB-3A-M', cfgR).recurso, 'Lab. Robótica');
+
+    // monta as 5 turmas da manhã, uma depois da outra (como o Auto-Preencher faz)
+    let salvas = [];
+    ct.filter(t => t.turno === 'Manhã').forEach(t => {
+        const profs = [{ nome: 'Cleiton', geminadas: 'Sim' }];
+        const r = H.distribuirAulas(H.aulasContraturno(t, cfgR), { turma: t.codigo, turno: 'Manhã', outras: salvas, todasDoProfessor: salvas, cfg: cfgR, professores: profs, horasAtividade: [] });
+        assert.strictEqual(r.sobraram.length, 0, t.codigo + ' coube');
+        H.DIAS.forEach(d => H.AULAS.forEach(a => { const c = r.grade[d][a]; if (c.disciplina) salvas.push({ turno: 'Manhã', turma: t.codigo, dia: d, aula: a, disciplina: c.disciplina, professor: c.professor, local: c.local }); }));
+        const minhas = salvas.filter(h => h.turma === t.codigo);
+        assert.strictEqual(minhas.length, 2);
+        assert(minhas.every(h => h.local === 'Lab. Robótica'));
+        assert.strictEqual(minhas[0].dia, minhas[1].dia, 'as duas aulas no mesmo dia');
+        assert.strictEqual(Math.abs(H.AULAS.indexOf(minhas[0].aula) - H.AULAS.indexOf(minhas[1].aula)), 1, 'aulas seguidas');
+    });
+    const vistos = {};
+    salvas.forEach(h => { const k = h.dia + h.aula; assert(!vistos[k], 'duas turmas no Lab. de Robótica em ' + k); vistos[k] = 1; });
+
+    // conflito aparece se alguém colocar duas turmas na mesma aula
+    const g = H.gradeVazia();
+    const ocupada = salvas[0];
+    g[ocupada.dia][ocupada.aula] = { disciplina: H.DISC_CONTRATURNO, professor: '', local: 'Lab. Robótica' };
+    const an = H.analisarGrade({ turma: 'ROB-1A-T', turno: 'Manhã', grade: g, outras: salvas, cfg: cfgR, professores: [], horasAtividade: [] });
+    assert(an.celulas[ocupada.dia + '|' + ocupada.aula].conflitos.some(c => /Rob/.test(c)), 'conflito do Lab. de Robótica');
+    // turnos diferentes não conflitam
+    const an2 = H.analisarGrade({ turma: 'ROB-1A-T', turno: 'Tarde', grade: g, outras: salvas, cfg: cfgR, professores: [], horasAtividade: [] });
+    assert(!(an2.celulas[ocupada.dia + '|' + ocupada.aula] || { conflitos: [] }).conflitos.length, 'manhã e tarde não conflitam');
+    console.log('✔ robótica do contraturno:', salvas.map(h => h.turma + ' ' + h.dia + ' ' + h.aula).join(' | '));
+}
 console.log('HORÁRIOS: TODOS OS TESTES PASSARAM —', escola.length, 'aulas distribuídas sem conflito');
