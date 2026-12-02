@@ -14,7 +14,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
-    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="style.css?v=16">
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode"></script>
@@ -1145,7 +1145,7 @@
     <!-- SCRIPTS EXTERNOS -->
     <!-- ============================================= -->
     <script src="db.js?v=13"></script>
-    <script src="script.js?v=14"></script>
+    <script src="script.js?v=15"></script>
     <script src="horarios-gestao.js?v=3"></script>
     <script src="virada-ano.js?v=1"></script>
 
@@ -2232,18 +2232,8 @@ function mostrarRankingGeral() {
 
 // 🆕 Nova função: clicar no card da turma filtra os apontamentos dela
 function filtrarPorTurmaRanking(turma) {
-    // 1. Seleciona a turma na sidebar
-    const itemTurma = Array.from(document.querySelectorAll('.turma-item'))
-        .find(el => el.textContent.trim().includes(turma));
-    
-    if (itemTurma) {
-        // Remove active de todos
-        document.querySelectorAll('.turma-item').forEach(el => el.classList.remove('active'));
-        itemTurma.classList.add('active');
-        
-        // Chama a seleção de turma
-        selecionarTurma(turma);
-        
+    // 1. Seleciona a turma na barra lateral (abre o grupo dela)
+    if (typeof ativarTurmaSidebar === 'function' && ativarTurmaSidebar(turma)) {
         // Rola para o topo do dashboard
         const dashboard = document.getElementById('welcome-dashboard-mural');
         if (dashboard) dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
