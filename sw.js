@@ -1,8 +1,8 @@
-const CACHE_NAME = 'siga-cache-v23'; // v23: barra lateral agrupada por série
+const CACHE_NAME = 'siga-cache-v24'; // v24: apontamento rápido
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
-    '/painel-responsavel.html', '/horarios-filho.html', '/manifest-pais.json', '/img/app-pais-192.png', '/img/app-pais-512.png', '/img/siga-192.png', '/style.css', '/siga-core.js', '/script.js', '/db.js',
+    '/painel-responsavel.html', '/horarios-filho.html', '/manifest-pais.json', '/img/app-pais-192.png', '/img/app-pais-512.png', '/img/siga-192.png', '/style.css', '/siga-core.js', '/script.js', '/apontamento-rapido.js', '/dados/apontamentos-prontos.json', '/db.js',
     '/img/SIGA.png', '/img/logoA.png'
 ];
 
