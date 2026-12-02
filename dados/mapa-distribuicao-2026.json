@@ -418,39 +418,79 @@
    "id": "2390 IF"
   },
   {
-   "id": "AGRO1",
-   "codigo": "",
-   "nome": "Administração e Economia Rural"
+   "id": "4602",
+   "codigo": "4602",
+   "nome": "Adm e Econ. Rural"
   },
   {
-   "id": "AGRO2",
-   "codigo": "",
-   "nome": "Legis. Agrária e Ambiental"
+   "id": "6617",
+   "codigo": "6617",
+   "nome": "Cadeias Prod. I"
   },
   {
-   "id": "AGRO3",
-   "codigo": "",
-   "nome": "Práticas Sustentáveis"
+   "id": "6629",
+   "codigo": "6629",
+   "nome": "Empreendedor. II"
   },
   {
-   "id": "AGRO4",
-   "codigo": "",
-   "nome": "Marketing e Mercado Agrícola"
-  },
-  {
-   "id": "AGRO5",
-   "codigo": "",
-   "nome": "Líder., Organ. e Gest. de Pessoas"
-  },
-  {
-   "id": "AGRO6",
-   "codigo": "",
+   "id": "5035",
+   "codigo": "5035",
    "nome": "Cadeias Produtivas"
   },
   {
-   "id": "AGRO7",
-   "codigo": "",
-   "nome": "Tecnologias Emergentes"
+   "id": "5034",
+   "codigo": "5034",
+   "nome": "Líder Org Gest Pess"
+  },
+  {
+   "id": "5037",
+   "codigo": "5037",
+   "nome": "Tecnol. Emergentes"
+  },
+  {
+   "id": "2334",
+   "codigo": "2334",
+   "nome": "Empreendedorismo"
+  },
+  {
+   "id": "2125",
+   "codigo": "2125",
+   "nome": "Leg Agrária Ambient"
+  },
+  {
+   "id": "3179",
+   "codigo": "3179",
+   "nome": "Logística"
+  },
+  {
+   "id": "3944",
+   "codigo": "3944",
+   "nome": "Prát. Sustentáveis"
+  },
+  {
+   "id": "6619",
+   "codigo": "6619",
+   "nome": "Adm e Econ. Rural I"
+  },
+  {
+   "id": "4607",
+   "codigo": "4607",
+   "nome": "Cooperativismo"
+  },
+  {
+   "id": "4746",
+   "codigo": "4746",
+   "nome": "Marketing Merc Agríc"
+  },
+  {
+   "id": "6509",
+   "codigo": "6509",
+   "nome": "Técnicas Integradas"
+  },
+  {
+   "id": "1394",
+   "codigo": "1394",
+   "nome": "L. Espanhola"
   }
  ],
  "celulas": [
@@ -3438,25 +3478,228 @@
    "aulas": true
   }
  ],
- "agro1Base": [
-  "106",
-  "201",
-  "401",
-  "601",
-  "801",
-  "1001",
-  "704",
-  "1107 1347",
-  "2419",
-  "6507"
- ],
- "agro1Proprias": [
-  "AGRO1",
-  "AGRO2",
-  "AGRO3",
-  "AGRO4",
-  "AGRO5",
-  "AGRO6",
-  "AGRO7"
- ]
+ "matrizAgro": {
+  "curso": "2523 – Téc. em Agronegócio",
+  "fonte": "Matriz SEED emitida em 21/01/2026",
+  "series": {
+   "1": [
+    {
+     "disciplina": "106",
+     "aulas": 2
+    },
+    {
+     "disciplina": "704",
+     "aulas": 2
+    },
+    {
+     "disciplina": "601",
+     "aulas": 2
+    },
+    {
+     "disciplina": "1107 1347",
+     "aulas": 2
+    },
+    {
+     "disciplina": "201",
+     "aulas": 3
+    },
+    {
+     "disciplina": "6507",
+     "aulas": 1
+    },
+    {
+     "disciplina": "801",
+     "aulas": 2
+    },
+    {
+     "disciplina": "1001",
+     "aulas": 2
+    },
+    {
+     "disciplina": "401",
+     "aulas": 2
+    },
+    {
+     "disciplina": "4602",
+     "aulas": 3
+    },
+    {
+     "disciplina": "5035",
+     "aulas": 2
+    },
+    {
+     "disciplina": "5034",
+     "aulas": 2
+    },
+    {
+     "disciplina": "5037",
+     "aulas": 1
+    },
+    {
+     "disciplina": "2125",
+     "aulas": 2
+    },
+    {
+     "disciplina": "3944",
+     "aulas": 1
+    },
+    {
+     "disciplina": "4746",
+     "aulas": 1
+    },
+    {
+     "disciplina": "2419",
+     "aulas": 1
+    },
+    {
+     "disciplina": "1394",
+     "aulas": 4
+    }
+   ],
+   "2": [
+    {
+     "disciplina": "106",
+     "aulas": 3
+    },
+    {
+     "disciplina": "601",
+     "aulas": 2
+    },
+    {
+     "disciplina": "1107 1347",
+     "aulas": 2
+    },
+    {
+     "disciplina": "201",
+     "aulas": 2
+    },
+    {
+     "disciplina": "299",
+     "aulas": 1
+    },
+    {
+     "disciplina": "901",
+     "aulas": 2
+    },
+    {
+     "disciplina": "501",
+     "aulas": 2
+    },
+    {
+     "disciplina": "2301",
+     "aulas": 2
+    },
+    {
+     "disciplina": "2201",
+     "aulas": 2
+    },
+    {
+     "disciplina": "6617",
+     "aulas": 3
+    },
+    {
+     "disciplina": "5034",
+     "aulas": 2
+    },
+    {
+     "disciplina": "2334",
+     "aulas": 2
+    },
+    {
+     "disciplina": "6619",
+     "aulas": 1
+    },
+    {
+     "disciplina": "4607",
+     "aulas": 2
+    },
+    {
+     "disciplina": "6509",
+     "aulas": 2
+    },
+    {
+     "disciplina": "2419",
+     "aulas": 1
+    },
+    {
+     "disciplina": "1394",
+     "aulas": 4
+    }
+   ],
+   "3": [
+    {
+     "disciplina": "106",
+     "aulas": 3
+    },
+    {
+     "disciplina": "1107 1347",
+     "aulas": 2
+    },
+    {
+     "disciplina": "201",
+     "aulas": 3
+    },
+    {
+     "disciplina": "801",
+     "aulas": 2
+    },
+    {
+     "disciplina": "901",
+     "aulas": 2
+    },
+    {
+     "disciplina": "1001",
+     "aulas": 2
+    },
+    {
+     "disciplina": "401",
+     "aulas": 2
+    },
+    {
+     "disciplina": "501",
+     "aulas": 2
+    },
+    {
+     "disciplina": "6629",
+     "aulas": 3
+    },
+    {
+     "disciplina": "5035",
+     "aulas": 1
+    },
+    {
+     "disciplina": "5037",
+     "aulas": 1
+    },
+    {
+     "disciplina": "3179",
+     "aulas": 2
+    },
+    {
+     "disciplina": "3944",
+     "aulas": 1
+    },
+    {
+     "disciplina": "6619",
+     "aulas": 1
+    },
+    {
+     "disciplina": "4746",
+     "aulas": 1
+    },
+    {
+     "disciplina": "6509",
+     "aulas": 2
+    },
+    {
+     "disciplina": "2419",
+     "aulas": 1
+    },
+    {
+     "disciplina": "1394",
+     "aulas": 4
+    }
+   ]
+  }
+ }
 }
