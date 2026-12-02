@@ -75,7 +75,9 @@
   },
   {
    "codigo": "3ANEM",
-   "rotulo": "3ªA"
+   "rotulo": "3ªA",
+   "encerrada": "Itinerário IF MAT (2346): última turma em 2026",
+   "cursoEncerrado": "2346"
   },
   {
    "codigo": "3BNEM",

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
-    <script src="distribuicao-nucleo.js?v=1"></script>
+    <script src="distribuicao-nucleo.js?v=2"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mapa de Distribuição de Aulas | SIGA</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -143,6 +143,7 @@
     let modoVarias = false, modoEditar = false;
     let historico = [], sujo = false, timerSalvar = null, salvando = false;
     let aba = 'selecao';
+    let edicao = null;          // {tipo:'turma'|'disciplina'|'grupo', id}
 
     // ---------------------------------------------------------------- início
     window.addEventListener('DOMContentLoaded', async () => {
@@ -298,17 +299,19 @@
         const usadas = new Set(E.celulas.filter(c => visiveis.has(c.turma)).map(c => c.disciplina));
         const linhas = E.disciplinas.filter(d => modoEditar || usadas.has(d.id));
         let h = '<table class="mapa"><thead><tr><th class="fixo1"></th><th class="fixo2"></th>';
-        E.grupos.filter(g => gruposVisiveis.has(g.nome)).forEach(g => { h += `<th class="grupo-ini" colspan="${g.turmas.length}">${esc(g.nome)}</th>`; });
+        const gIdx = g => E.grupos.indexOf(g);
+        const clicGrupo = g => modoEditar ? ` style="cursor:pointer;" title="Editar o grupo" onclick="editarItem('grupo', ${gIdx(g)})"` : '';
+        E.grupos.filter(g => gruposVisiveis.has(g.nome)).forEach(g => { h += `<th class="grupo-ini" colspan="${g.turmas.length}"${clicGrupo(g)}>${esc(g.nome)}${modoEditar ? ' ✏️' : ''}</th>`; });
         h += '</tr><tr><th class="fixo1">Cód.</th><th class="fixo2">Disciplina</th>';
-        E.grupos.filter(g => gruposVisiveis.has(g.nome)).forEach(g => { h += `<th class="grupo-ini" colspan="${g.turmas.length}">${esc(g.curso || '')}</th>`; });
+        E.grupos.filter(g => gruposVisiveis.has(g.nome)).forEach(g => { h += `<th class="grupo-ini" colspan="${g.turmas.length}"${clicGrupo(g)}>${esc(g.curso || '')}</th>`; });
         h += '</tr><tr><th class="fixo1"></th><th class="fixo2" style="font-size:10px;font-weight:400;">clique no nome da disciplina ou da turma para selecionar a linha ou a coluna</th>';
         cols.forEach(c => {
             const tot = E.celulas.filter(x => x.turma === c.t).reduce((s, x) => s + x.partes.reduce((a, p) => a + (parseInt(p.aulas, 10) || 0), 0), 0);
-            h += `<th class="${c.ini ? 'grupo-ini' : ''}" onclick="selecionarColuna('${esc(c.t)}', event)" title="${tot} aulas por semana">${esc(rotT(c.t))}<br><small style="font-weight:400;color:#64748b;">${tot} aulas</small></th>`;
+            h += `<th class="${c.ini ? 'grupo-ini' : ''}" onclick="${modoEditar ? `editarItem('turma','${esc(c.t)}')` : `selecionarColuna('${esc(c.t)}', event)`}" title="${modoEditar ? 'Editar ou tirar a turma' : tot + ' aulas por semana'}">${esc(rotT(c.t))}${modoEditar ? ' ✏️' : ''}<br><small style="font-weight:400;color:#64748b;">${tot} aulas</small></th>`;
         });
         h += '</tr></thead><tbody>';
         linhas.forEach(d => {
-            h += `<tr><td class="fixo1">${esc(d.codigo)}</td><td class="fixo2" onclick="selecionarLinha('${esc(d.id)}', event)" title="${esc(d.nome)}">${esc(d.nome)}</td>`;
+            h += `<tr><td class="fixo1">${esc(d.codigo)}</td><td class="fixo2" onclick="${modoEditar ? `editarItem('disciplina','${esc(d.id)}')` : `selecionarLinha('${esc(d.id)}', event)`}" title="${modoEditar ? 'Editar ou tirar a disciplina' : esc(d.nome)}">${esc(d.nome)}${modoEditar ? ' ✏️' : ''}</td>`;
             cols.forEach(c => {
                 const cel = celula(d.id, c.t), k = chave(d.id, c.t);
                 const gi = c.ini ? ' grupo-ini' : '';
@@ -339,6 +342,7 @@
     }
 
     function clicarCelula(d, t, ev) {
+        edicao = null;
         const k = chave(d, t);
         if (modoVarias || ev.ctrlKey || ev.metaKey || ev.shiftKey) { sel.has(k) ? sel.delete(k) : sel.add(k); }
         else { sel = new Set([k]); }
@@ -359,7 +363,7 @@
         trocarAba('selecao', true); desenharMapa(); desenharLateral();
     }
     function alternarVarias() { modoVarias = !modoVarias; document.getElementById('btn-varias').classList.toggle('ativo', modoVarias); if (!modoVarias && sel.size > 1) { sel.clear(); desenharMapa(); desenharLateral(); } }
-    function alternarEditar() { modoEditar = !modoEditar; document.getElementById('btn-editar').classList.toggle('ativo', modoEditar); desenharTudo(); }
+    function alternarEditar() { modoEditar = !modoEditar; edicao = null; document.getElementById('btn-editar').classList.toggle('ativo', modoEditar); desenharTudo(); }
 
     // ---------------------------------------------------------------- lateral
     function trocarAba(a, semDesenhar) {
@@ -389,9 +393,132 @@
             grupo('Sem vínculo informado', ord(ativos.filter(p => p.vinculo !== 'QPM' && p.vinculo !== 'PSS')));
     }
 
+    function editarItem(tipo, id) { edicao = { tipo, id }; sel.clear(); trocarAba('selecao', true); desenharMapa(); desenharLateral(); }
+
+    function desenharEdicao() {
+        const lat = document.getElementById('lat');
+        const fechar = '<button class="btn" style="margin-top:10px;" onclick="edicao=null;desenharLateral();">Fechar</button>';
+        if (edicao.tipo === 'turma') {
+            const t = E.turmas.find(x => x.codigo === edicao.id);
+            if (!t) { edicao = null; return desenharSelecao(); }
+            const g = E.grupos.find(x => x.turmas.includes(t.codigo));
+            const n = E.celulas.filter(c => c.turma === t.codigo).length;
+            const outras = E.turmas.filter(x => x.codigo !== t.codigo);
+            lat.innerHTML = `<div class="card"><h4>Turma ${esc(t.rotulo)} <small style="color:#64748b;">(${esc(t.codigo)})</small></h4>
+                <label>Nome no mapa</label><input value="${esc(t.rotulo)}" onchange="editarTurma('rotulo', this.value)">
+                <label>Grupo de colunas</label><select onchange="editarTurma('grupo', this.value)">${E.grupos.map((x, i) => `<option value="${i}"${x === g ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+                <label>Posição no grupo</label><div class="linha"><button class="btn" onclick="editarTurma('mover', -1)">◀ Antes</button><button class="btn" onclick="editarTurma('mover', 1)">Depois ▶</button></div>
+                <label>Trocar todas as aulas pelas de outra turma</label>
+                <div class="linha"><select id="copiar-de"><option value="">Escolha...</option>${outras.map(x => `<option value="${esc(x.codigo)}">${esc(x.rotulo)} (${esc(x.codigo)})</option>`).join('')}</select>
+                <button class="btn" onclick="editarTurma('copiar', document.getElementById('copiar-de').value)">Copiar</button></div>
+                <p style="font-size:11px;color:#64748b;margin-top:4px;">${n} disciplinas nesta turma. Para mudar uma por uma, clique nas células (cinza = incluir).</p>
+                <button class="btn" style="margin-top:10px;color:#b91c1c;" onclick="editarTurma('tirar')">🗑️ Tirar esta turma do mapa</button>${fechar}</div>`;
+        } else if (edicao.tipo === 'disciplina') {
+            const d = E.disciplinas.find(x => x.id === edicao.id);
+            if (!d) { edicao = null; return desenharSelecao(); }
+            const n = E.celulas.filter(c => c.disciplina === d.id).length;
+            const i = E.disciplinas.indexOf(d);
+            lat.innerHTML = `<div class="card"><h4>Disciplina</h4>
+                <label>Nome no mapa</label><input value="${esc(d.nome)}" onchange="editarDisciplina('nome', this.value)">
+                <label>Código SERE</label><input value="${esc(d.codigo)}" onchange="editarDisciplina('codigo', this.value)">
+                <label>Posição</label><div class="linha"><button class="btn" ${i ? '' : 'disabled'} onclick="editarDisciplina('mover', -1)">▲ Subir</button><button class="btn" onclick="editarDisciplina('mover', 1)">▼ Descer</button></div>
+                <p style="font-size:11px;color:#64748b;margin-top:6px;">Está em ${n} turma(s). Para incluir em outra turma, clique na célula cinza da linha.</p>
+                <button class="btn" style="margin-top:10px;color:#b91c1c;" onclick="editarDisciplina('tirar')">🗑️ Tirar esta disciplina do mapa</button>${fechar}</div>`;
+        } else if (edicao.tipo === 'grupo') {
+            const g = E.grupos[edicao.id];
+            if (!g) { edicao = null; return desenharSelecao(); }
+            lat.innerHTML = `<div class="card"><h4>Grupo de colunas</h4>
+                <label>Nome (ex.: Ensino Médio – Manhã)</label><input value="${esc(g.nome)}" onchange="editarGrupo('nome', this.value)">
+                <label>Curso / códigos (linha de baixo)</label><input value="${esc(g.curso || '')}" onchange="editarGrupo('curso', this.value)">
+                <label>Posição</label><div class="linha"><button class="btn" onclick="editarGrupo('mover', -1)">◀ Antes</button><button class="btn" onclick="editarGrupo('mover', 1)">Depois ▶</button></div>
+                <p style="font-size:11px;color:#64748b;margin-top:6px;">${g.turmas.length} turma(s). Um grupo vazio some do mapa.</p>${fechar}</div>`;
+        }
+    }
+
+    function editarTurma(campo, v) {
+        const t = E.turmas.find(x => x.codigo === edicao.id);
+        const g = E.grupos.find(x => x.turmas.includes(t.codigo));
+        if (campo === 'tirar') {
+            const n = E.celulas.filter(c => c.turma === t.codigo).reduce((s, c) => s + c.partes.filter(p => p.professor).length, 0);
+            if (!confirm('Tirar a turma ' + t.rotulo + ' do mapa?' + (n ? '\n\nEla tem ' + n + ' aula(s) já atribuída(s) a professores, que serão liberadas.' : '') + '\n\n(Dá para desfazer com ↩️ Desfazer.)')) return;
+            guardar();
+            E.celulas = E.celulas.filter(c => c.turma !== t.codigo);
+            E.turmas = E.turmas.filter(x => x.codigo !== t.codigo);
+            if (g) g.turmas = g.turmas.filter(x => x !== t.codigo);
+            E.grupos = E.grupos.filter(x => x.turmas.length);
+            edicao = null;
+            return depoisDeMudarTudo();
+        }
+        if (campo === 'copiar') {
+            if (!v) return alert('Escolha a turma de onde copiar.');
+            if (!confirm('Trocar todas as aulas de ' + t.rotulo + ' pelas de ' + rotT(v) + '? Os professores desta turma serão liberados.')) return;
+            guardar();
+            E.celulas = E.celulas.filter(c => c.turma !== t.codigo).concat(E.celulas.filter(c => c.turma === v)
+                .map(c => ({ disciplina: c.disciplina, turma: t.codigo, partes: c.partes.map(p => Object.assign({ rotulo: p.rotulo, aulas: p.aulas }, p.obs ? { obs: p.obs } : {})) })));
+            return depoisDeMudarTudo();
+        }
+        guardar();
+        if (campo === 'rotulo') t.rotulo = v.trim() || t.codigo;
+        if (campo === 'grupo') {
+            const novo = E.grupos[parseInt(v, 10)];
+            if (g) g.turmas = g.turmas.filter(x => x !== t.codigo);
+            novo.turmas.push(t.codigo);
+            gruposVisiveis.add(novo.nome);
+            E.grupos = E.grupos.filter(x => x.turmas.length);
+        }
+        if (campo === 'mover' && g) {
+            const i = g.turmas.indexOf(t.codigo), j = i + v;
+            if (j >= 0 && j < g.turmas.length) { g.turmas.splice(i, 1); g.turmas.splice(j, 0, t.codigo); }
+        }
+        depoisDeMudarTudo();
+    }
+    function editarDisciplina(campo, v) {
+        const d = E.disciplinas.find(x => x.id === edicao.id);
+        if (campo === 'tirar') {
+            const n = E.celulas.filter(c => c.disciplina === d.id).length;
+            if (!confirm('Tirar ' + d.nome + ' do mapa' + (n ? ' (está em ' + n + ' turma(s))' : '') + '?\n\n(Dá para desfazer com ↩️ Desfazer.)')) return;
+            guardar();
+            E.celulas = E.celulas.filter(c => c.disciplina !== d.id);
+            E.disciplinas = E.disciplinas.filter(x => x.id !== d.id);
+            edicao = null;
+            return depoisDeMudarTudo();
+        }
+        guardar();
+        if (campo === 'nome') d.nome = v.trim() || d.nome;
+        if (campo === 'codigo') d.codigo = v.trim();
+        if (campo === 'mover') {
+            const i = E.disciplinas.indexOf(d), j = i + v;
+            if (j >= 0 && j < E.disciplinas.length) { E.disciplinas.splice(i, 1); E.disciplinas.splice(j, 0, d); }
+        }
+        depoisDeMudarTudo();
+    }
+    function editarGrupo(campo, v) {
+        const g = E.grupos[edicao.id];
+        guardar();
+        if (campo === 'nome') { const vis = gruposVisiveis.has(g.nome); gruposVisiveis.delete(g.nome); g.nome = v.trim() || g.nome; if (vis) gruposVisiveis.add(g.nome); }
+        if (campo === 'curso') g.curso = v.trim();
+        if (campo === 'mover') {
+            const i = edicao.id, j = i + v;
+            if (j >= 0 && j < E.grupos.length) { E.grupos.splice(i, 1); E.grupos.splice(j, 0, g); edicao.id = j; }
+        }
+        depoisDeMudarTudo();
+    }
+    function depoisDeMudarTudo() { mudou(); desenharTudo(); }
+
     function desenharSelecao() {
+        if (edicao && modoEditar) return desenharEdicao();
         const lat = document.getElementById('lat');
         const ks = [...sel].filter(k => { const [d, t] = k.split('|'); return celula(d, t); });
+        if (!ks.length && modoEditar) {
+            lat.innerHTML = `<div class="card"><h4>✏️ Editar matriz</h4><p>Tudo pode ser mudado, a qualquer momento:</p><ul style="margin:6px 0 0 16px;line-height:1.5;">
+                <li>Clique no <b>nome de uma turma</b> ✏️ para renomear, mudar de grupo, mudar de posição, copiar as aulas de outra turma ou tirar a turma.</li>
+                <li>Clique no <b>nome de uma disciplina</b> ✏️ para renomear, mudar o código, a posição ou tirar do mapa.</li>
+                <li>Clique no <b>título de um grupo</b> ✏️ para mudar o nome ou o curso.</li>
+                <li>Clique numa <b>célula</b> para mudar as aulas ou dividir entre professores; numa <b>célula cinza</b> para incluir a disciplina na turma.</li>
+                <li>Use <b>➕ Turma</b> e <b>➕ Disciplina</b> na barra de cima.</li></ul>
+                <p style="margin-top:6px;">Errou? <b>↩️ Desfazer</b>.</p></div>`;
+            return;
+        }
         if (!ks.length) {
             lat.innerHTML = `<div class="card"><h4>Como usar</h4><p>Clique numa célula para escolher o professor. ${podeEditar ? 'Para várias de uma vez, use <b>☑️ Selecionar várias</b> (ou Ctrl+clique), ou clique no nome da disciplina (linha) ou da turma (coluna).' : ''}</p>
                 <p style="margin-top:6px;">★ = a disciplina está no cadastro do professor. As horas mostradas somam aulas + hora-atividade (tabela) + outras funções; máximo de 40h.</p></div>`;
@@ -484,10 +611,17 @@
         const codigo = (prompt('Código da turma (ex.: 9D, 2AGRO, 3CNEM):') || '').trim().toUpperCase();
         if (!codigo) return;
         if (E.turmas.some(t => t.codigo === codigo)) return alert('Essa turma já está no mapa.');
-        const grupo = prompt('Em qual grupo de colunas?\n\n' + E.grupos.map((g, i) => (i + 1) + ' — ' + g.nome).join('\n'), '1');
-        const g = E.grupos[(parseInt(grupo, 10) || 0) - 1];
-        if (!g) return;
+        const grupo = prompt('Em qual grupo de colunas?\n\n' + E.grupos.map((g, i) => (i + 1) + ' — ' + g.nome).join('\n') + '\n0 — Criar um grupo novo', '1');
+        if (grupo === null) return;
+        let g = E.grupos[(parseInt(grupo, 10) || 0) - 1];
         guardar();
+        if (String(grupo).trim() === '0') {
+            const nome = (prompt('Nome do grupo novo (ex.: Ensino Médio – Tarde):') || '').trim();
+            if (!nome) return;
+            g = { nome, curso: '', turmas: [] };
+            E.grupos.push(g);
+        }
+        if (!g) return;
         E.turmas.push({ codigo, rotulo: N.rotuloTurma(codigo) });
         g.turmas.push(codigo);
         const modelo = E.turmas.find(t => t.codigo !== codigo && N.infoTurma(t.codigo).serie === N.infoTurma(codigo).serie && N.infoTurma(t.codigo).curso === N.infoTurma(codigo).curso);
