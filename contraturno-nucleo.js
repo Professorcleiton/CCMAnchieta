@@ -69,9 +69,21 @@
             const k = norm(nomeAluno);
             if (vistos.has(k)) return;
             vistos.add(k);
-            alunos.push({ nome: nomeAluno, situacao: situacao ? situacao.charAt(0).toUpperCase() + situacao.slice(1).toLowerCase() : 'Ativo', numero: parseInt(m[3], 10) });
+            alunos.push({ nome: nomeAluno, situacao: nomeSituacao(situacao), numero: parseInt(m[3], 10) });
         });
         return { ano: ano ? parseInt(ano, 10) : null, curso, serie, turno, turma, codigo, nome, alunos };
+    }
+
+    /** "Trans" → "Transferido", "Rema" → "Remanejado"… */
+    function nomeSituacao(mov) {
+        const m = norm(mov);
+        if (!m) return 'Ativo';
+        if (m.startsWith('trans')) return 'Transferido';
+        if (m.startsWith('rem')) return 'Remanejado';
+        if (m.startsWith('desist') || m.startsWith('aband')) return 'Desistente';
+        if (m.startsWith('canc')) return 'Cancelado';
+        if (m.startsWith('falec')) return 'Falecido';
+        return mov.charAt(0).toUpperCase() + mov.slice(1).toLowerCase();
     }
 
     function tokens(nome) { return norm(nome).split(' ').filter(t => t && !LIGA.has(t)); }
@@ -88,7 +100,13 @@
         tok.forEach(x => { const k = x.t.join(' '); porTokens[k] = porTokens[k] === undefined ? x.a : null; });   // null = dois iguais
         return lidos.map(l => {
             const base = { digitado: l.nome, situacao: l.situacao || 'Ativo', oficial: '', turma: '', confianca: 'nenhum', candidatos: [] };
-            const exato = porNome[norm(l.nome)] || porTokens[tokens(l.nome).join(' ')];
+            let exato = porNome[norm(l.nome)] || porTokens[tokens(l.nome).join(' ')];
+            // a SEED corta nomes longos ("MARIA CLARA DOS SANTOS SANTANA DA"): começo igual e único = mesmo aluno
+            if (!exato && tokens(l.nome).length >= 3) {
+                const ini = norm(l.nome) + ' ';
+                const cands = cadastro.filter(a => (norm(a.nome) + ' ').startsWith(ini) || norm(a.nome).startsWith(norm(l.nome)));
+                if (cands.length === 1) exato = cands[0];
+            }
             if (exato) return Object.assign(base, { oficial: exato.nome, turma: exato.turma || '', confianca: 'exato' });
             const t = tokens(l.nome);
             const pont = tok.filter(x => x.t[0] === t[0]).map(x => {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
-    <script src="contraturno-nucleo.js?v=1"></script>
+    <script src="contraturno-nucleo.js?v=2"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Turmas de Robótica (contraturno) | SIGA</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -81,7 +81,8 @@
         <div class="card somente-gestao">
             <details id="painel-avancar">
                 <summary>⏭️ Virada da robótica: levar os alunos para o próximo ano</summary>
-                <p style="font-size:13px;color:#475569;margin:8px 0;">Cada turma avança uma série (ex.: 2ªA Manhã → 3ªA Manhã). Quem termina a última série, foi transferido ou saiu da escola não é levado.
+                <p style="font-size:13px;color:#475569;margin:8px 0;">Cada turma avança uma série (ex.: 2ªA Manhã → 3ªA Manhã), usando as turmas do mapa de Distribuição de Aulas do ano seguinte quando ele existir.
+                    Na 4ª série do EF, quem está no 9º ano vai para a <b>1ª série do Ensino Médio</b> (manhã). Quem termina o curso, foi transferido ou saiu da escola não é levado.
                     <b>Faça depois da Virada do Ano Letivo</b>, para o sistema saber quem continua na escola. Você pode mudar o destino de cada turma.</p>
                 <div class="linha"><label>De<select id="av-de"></select></label><label>Para<select id="av-para"></select></label>
                     <button class="acao azul" style="align-self:flex-end" onclick="previaAvancar()">Ver como fica</button></div>
@@ -316,11 +317,12 @@
         const r = await postar({ operacao: 'CTR_AVANCAR', de, para, previa: true, destinos: avanco && avanco.de === de ? avanco.destinos : undefined });
         if (r.status !== 'success') { area.innerHTML = '<p class="vazio" style="color:#b91c1c">❌ ' + esc(r.message || 'Erro') + '</p>'; return; }
         avanco = { de, para, destinos: {} };
-        r.turmas.forEach(t => { avanco.destinos[t.origem] = t.destino; });
+        r.turmas.forEach(t => { avanco.destinos[t.origem] = t.destino; if (t.destinoEM !== undefined) avanco.destinos[t.origem + '|EM'] = t.destinoEM; });
         if (!r.turmas.length) { area.innerHTML = '<p class="vazio">Nenhuma turma de robótica em ' + de + '.</p>'; return; }
         area.innerHTML = `<table><thead><tr><th>Turma em ${de}</th><th>Vai para (${para})</th><th>Levados</th><th>Terminam o curso</th><th>Saíram da escola</th><th>Transferidos</th></tr></thead><tbody>` +
             r.turmas.map(t => `<tr><td>${esc(N.rotulo(t.origem))}<br><small>${esc(t.origem)}</small></td>
-                <td><input value="${esc(t.destino)}" placeholder="(termina)" style="width:130px" onchange="avanco.destinos['${esc(t.origem)}']=this.value.trim().toUpperCase()"><br><small>${esc(t.destino ? N.rotulo(t.destino) : 'não continua')}</small></td>
+                <td><input value="${esc(t.destino)}" placeholder="(termina)" style="width:130px" onchange="avanco.destinos['${esc(t.origem)}']=this.value.trim().toUpperCase()"><br><small>${esc(t.destino ? N.rotulo(t.destino) : 'não continua')}</small>
+                    ${t.destinoEM !== undefined ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #cbd5e1"><small>9º ano → Ensino Médio:</small><br><input value="${esc(t.destinoEM)}" style="width:130px" onchange="avanco.destinos['${esc(t.origem)}|EM']=this.value.trim().toUpperCase()"><br><small>${esc(N.rotulo(t.destinoEM))} · <b>${t.paraEM}</b> aluno(s)</small></div>` : ''}</td>
                 <td><b>${t.levados}</b></td><td>${t.terminam}</td><td>${t.saiuDaEscola}</td><td>${t.inativos}</td></tr>`).join('') + '</tbody></table>' +
             (r.conflitos.length ? `<p style="color:#b91c1c;font-size:13px;margin-top:8px;">⚠️ Já existem alunos em ${para} nas turmas ${esc(r.conflitos.join(', '))}: elas serão substituídas.</p>` : '') +
             `<div class="linha" style="margin-top:10px;justify-content:flex-end"><button class="acao cinza" onclick="previaAvancar()">🔄 Recalcular com os destinos editados</button>

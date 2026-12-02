@@ -27,7 +27,8 @@ assert.strictEqual(r.codigo, 'ROB-2A-M');
 assert.strictEqual(r.turno, 'Manhã');
 assert.strictEqual(r.nome, 'ROBOTICA PARANA EF 2ª Série - Manhã - A');
 assert.deepStrictEqual(r.alunos.map(a => a.nome), ['ANA BEATRIZ DOS SANTOS', 'BRUNO HENRIQUE LIMA', 'CAIO AUGUSTO PEREIRA', 'ÍTALO MIGUEL DO CARMO', "JÚLIA SOUZA D'ÁVILA"]);
-assert.strictEqual(r.alunos[2].situacao, 'Trans');
+assert.strictEqual(r.alunos[2].situacao, 'Transferido');
+assert.strictEqual(N.lerResumoSEED(pdf.replace('CAIO AUGUSTO PEREIRA Trans 3','CAIO AUGUSTO PEREIRA Rema 3')).alunos[2].situacao, 'Remanejado');
 assert(r.alunos.filter(a => a.situacao === 'Ativo').length === 4);
 
 // tarde, turma B, ensino médio
@@ -53,12 +54,15 @@ assert.deepStrictEqual(c.map(x => x.confianca), ['exato', 'exato', 'exato', 'exa
 assert.strictEqual(c[4].oficial, 'JULIA SOUZA DAVILA', "D'ÁVILA = DAVILA");
 assert.strictEqual(c[1].oficial, 'BRUNO HENRIQUE DE LIMA', 'ignora DE/DA/DOS');
 assert.strictEqual(c[3].oficial, 'ITALO MIGUEL DO CARMO'); assert.strictEqual(c[3].turma, '8A');
-assert.strictEqual(c[2].situacao, 'Trans');
+assert.strictEqual(c[2].situacao, 'Transferido');
 const sem = N.casarAlunos([{ nome: 'JULIA SOUZA' }], cadastro)[0];
 assert.strictEqual(sem.confianca, 'nenhum', 'dois parecidos: não escolhe sozinho'); assert.strictEqual(sem.candidatos.length, 2, 'sugere os dois');
 const p = N.casarAlunos([{ nome: 'BRUNO LIMA' }], cadastro)[0];
 assert.strictEqual(p.confianca, 'parecido'); assert.strictEqual(p.oficial, 'BRUNO HENRIQUE DE LIMA');
 assert.strictEqual(N.casarAlunos([{ nome: 'ZECA URUBU' }], cadastro)[0].confianca, 'nenhum');
+// nome cortado pela SEED
+const cortado = N.casarAlunos([{ nome: 'MARIA CLARA DOS SANTOS SANTANA DA' }], [{ nome: 'MARIA CLARA DOS SANTOS SANTANA DA SILVA', turma: '9A' }, { nome: 'MARIA CLARA LIMA', turma: '6A' }])[0];
+assert.strictEqual(cortado.confianca, 'exato'); assert.strictEqual(cortado.oficial, 'MARIA CLARA DOS SANTOS SANTANA DA SILVA');
 
 // linhas do pdf.js: itens soltos com x/y
 const itens = [{ str: '1', x: 300, y: 500 }, { str: 'ANA BEATRIZ DOS SANTOS', x: 40, y: 500.6 }, { str: 'Nº', x: 300, y: 520 }, { str: 'NOME DO ALUNO', x: 40, y: 520 }];

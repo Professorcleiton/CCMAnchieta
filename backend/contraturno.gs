@@ -166,6 +166,36 @@ function CTR_destinoSugerido_(codigo) {
   return 'ROB-' + (m[1] || '') + serie + m[3] + (m[4] || '');
 }
 
+function CTR_partes_(codigo) {
+  var m = CTR_txt_(codigo).toUpperCase().match(/^ROB-(EM)?(\d)([A-Z])(?:-([MT]))?$/);
+  return m ? { em: !!m[1], serie: parseInt(m[2], 10), letra: m[3], turno: m[4] || '' } : null;
+}
+
+/** Turmas de robótica do mapa de Distribuição de Aulas do ano (se houver). */
+function CTR_turmasDoMapa_(ano) {
+  if (typeof DIS_ler_ !== 'function') return [];
+  try {
+    var e = DIS_ler_(ano).estado;
+    return ((e && e.turmas) || []).map(function (t) { return CTR_txt_(t.codigo).toUpperCase(); }).filter(function (c) { return CTR_partes_(c); });
+  } catch (err) { return []; }
+}
+
+/** Ajusta o destino às turmas do mapa do ano seguinte: mesma série e turno (a letra pode mudar). */
+function CTR_noMapa_(sugerido, mapa) {
+  if (!sugerido || !mapa.length || mapa.indexOf(sugerido) !== -1) return sugerido;
+  var p = CTR_partes_(sugerido);
+  var iguais = mapa.filter(function (c) { var q = CTR_partes_(c); return q.em === p.em && q.serie === p.serie && q.turno === p.turno; });
+  if (!iguais.length) iguais = mapa.filter(function (c) { var q = CTR_partes_(c); return q.em === p.em && q.serie === p.serie; });
+  var mesmaLetra = iguais.filter(function (c) { return CTR_partes_(c).letra === p.letra; });
+  return (mesmaLetra[0] || iguais[0] || sugerido);
+}
+
+/** Aluno do 9º ano (ou já no 1º ano do médio, depois da virada): sai da 4ª série do EF e vai para a 1ª do EM. */
+function CTR_vaiParaMedio_(turmaRegular) {
+  var t = CTR_txt_(turmaRegular).toUpperCase().replace(/\s+/g, '');
+  return /^9[A-Z]?$/.test(t) || /^1[A-Z]?(NEM|FD|AGRO)$/.test(t) || /^9º?ANO/.test(t);
+}
+
 /**
  * POST CTR_AVANCAR: copia os alunos ativos do ano "de" para o ano "para" na turma de destino.
  * Só leva quem ainda está na aba Alunos (rodar depois da Virada do Ano). previa: true só calcula.
@@ -180,17 +210,29 @@ function CTR_avancar_(sessao, corpo) {
   linhas.forEach(function (l) { if (parseInt(l[0], 10) === para) jaTem[CTR_txt_(l[1]).toUpperCase()] = true; });
   var agora = Utilities.formatDate(new Date(), 'GMT-3', 'dd/MM/yyyy HH:mm');
   var resumo = {}, novas = [], conflito = {};
+  var mapaProx = CTR_turmasDoMapa_(para);
+  var temDestino = function (k) { return Object.prototype.hasOwnProperty.call(destinos, k); };
   linhas.forEach(function (l) {
     if (parseInt(l[0], 10) !== de) return;
     var origem = CTR_txt_(l[1]).toUpperCase();
-    var destino = Object.prototype.hasOwnProperty.call(destinos, origem) ? CTR_txt_(destinos[origem]).toUpperCase() : CTR_destinoSugerido_(origem);
-    var r = resumo[origem] || (resumo[origem] = { origem: origem, destino: destino, levados: 0, terminam: 0, saiuDaEscola: 0, inativos: 0 });
+    var destino = temDestino(origem) ? CTR_txt_(destinos[origem]).toUpperCase() : CTR_noMapa_(CTR_destinoSugerido_(origem), mapaProx);
+    var po = CTR_partes_(origem);
+    var ultimaEF = po && !po.em && po.serie === 4;
+    var r = resumo[origem];
+    if (!r) {
+      r = resumo[origem] = { origem: origem, destino: destino, levados: 0, terminam: 0, saiuDaEscola: 0, inativos: 0 };
+      // 4ª série do EF: quem está no 9º ano vai para a 1ª série do Ensino Médio
+      if (ultimaEF) { r.destinoEM = temDestino(origem + '|EM') ? CTR_txt_(destinos[origem + '|EM']).toUpperCase() : CTR_noMapa_('ROB-EM1A-M', mapaProx); r.paraEM = 0; }
+    }
     if (!CTR_ativo_(l[6])) { r.inativos++; return; }
-    if (!destino) { r.terminam++; return; }
     var oficial = mapa[CTR_norm_(l[4])];
+    var alvo = destino;
+    if (ultimaEF && oficial && CTR_vaiParaMedio_(oficial.turma) && r.destinoEM) alvo = r.destinoEM;
+    if (!alvo) { r.terminam++; return; }
     if (!oficial) { r.saiuDaEscola++; return; }
-    if (jaTem[destino]) conflito[destino] = true;
-    r.levados++;
+    if (jaTem[alvo]) conflito[alvo] = true;
+    if (alvo === r.destinoEM && ultimaEF) r.paraEM++; else r.levados++;
+    destino = alvo;
     novas.push([para, destino, CTR_rotulo_(destino), CTR_txt_(l[3]), oficial.nome, oficial.turma, 'Ativo', agora, sessao.email]);
   });
   var lista = Object.keys(resumo).sort().map(function (k) { return resumo[k]; });

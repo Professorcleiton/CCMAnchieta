@@ -619,6 +619,17 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert.strictEqual(P({operacao:'CTR_AVANCAR',token:tdir,de:2026,para:2027,destinos:{'ROB-2A-M':'ROB-3B-M'},substituir:true}).gravados,2);
   assert.strictEqual(S.Alunos_Contraturno.rows.length,1+5+2);
   assert.strictEqual(P({operacao:'CTR_EXCLUIR',token:tdir,ano:2027,codigo:'ROB-3B-M'}).removidos,2);
+  // 4ª série do EF: quem está no 9º ano vai para a 1ª do Ensino Médio; destinos seguem o mapa do ano seguinte
+  assert.strictEqual(ctx.CTR_noMapa_('ROB-3B-T',['ROB-1A-T','ROB-3A-T','ROB-3A-M']),'ROB-3A-T','tarde: mesma série e turno do mapa');
+  assert.strictEqual(ctx.CTR_noMapa_('ROB-3A-M',['ROB-3A-M']),'ROB-3A-M'); assert.strictEqual(ctx.CTR_noMapa_('ROB-3B-T',[]),'ROB-3B-T','sem mapa: sugestão');
+  assert(ctx.CTR_vaiParaMedio_('9A')); assert(ctx.CTR_vaiParaMedio_('1NEM')); assert(ctx.CTR_vaiParaMedio_('1AFD')); assert(!ctx.CTR_vaiParaMedio_('8A'));
+  P({operacao:'CTR_IMPORTAR',token:tdir,ano:2026,codigo:'ROB-4B-T',professor:'prof@x.com',alunos:[{nome:'CAIO 9A'},{nome:'DANI 9A',situacao:'Remanejado'},{nome:'BETO 6A'}]});
+  AV=P({operacao:'CTR_AVANCAR',token:tdir,de:2026,para:2028,previa:true});
+  const q=AV.turmas.find(t=>t.origem==='ROB-4B-T');
+  assert.strictEqual(q.destino,''); assert.strictEqual(q.destinoEM,'ROB-EM1A-M'); assert.strictEqual(q.paraEM,1,'CAIO (9º) vai para o médio');
+  assert.strictEqual(q.terminam,1,'BETO (6º) termina a 4ª série'); assert.strictEqual(q.inativos,1,'remanejado não é levado');
+  AV=P({operacao:'CTR_AVANCAR',token:tdir,de:2026,para:2028,destinos:{'ROB-4B-T|EM':'ROB-EM1B-M'}});
+  assert(S.Alunos_Contraturno.rows.some(r=>r[0]===2028&&r[1]==='ROB-EM1B-M'&&r[4]==='CAIO 9A'));
   console.log('✔ turmas de robótica do contraturno');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');
