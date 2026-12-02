@@ -17,7 +17,12 @@ assert.strictEqual(N.haEsperada(30), 10);
 // 2027 sem turmas definidas: mesmas turmas + 1ª e 2ª AGRO
 const usuarios = [{ email: 'ana@x', nome: 'Ana', setor: 'professores', disciplinas: 'Matemática' }, { email: 'sec@x', nome: 'Secretária', setor: 'secretaria' }];
 let e = N.montarAno(base, [], usuarios);
-assert.strictEqual(e.turmas.length, 22, '3ºA IF MAT encerrada: sai do mapa novo');
+assert.strictEqual(e.turmas.length, 22 + 9, '3ºA IF MAT encerrada; + 9 turmas de robótica');
+const rob = e.grupos.filter(g => g.contraturno);
+assert.deepStrictEqual(rob.map(g => g.turmas.length), [5, 4], 'robótica: 5 de manhã (1 EM + 4 EF), 4 à tarde');
+assert.strictEqual(e.celulas.filter(c => c.disciplina === 'ROB').reduce((s, c) => s + c.partes[0].aulas, 0), 18);
+assert(!e.funcoes.some(f => /rob/i.test(f.funcao)), 'robótica sai das outras funções');
+{ const ano2 = N.montarAno(Object.assign({ ano: 2027 }, e), [{ codigo: '6A', turno: 'Manhã' }], []); assert.strictEqual(ano2.grupos.filter(g => g.contraturno).length, 2, 'robótica passa para o ano seguinte'); assert.strictEqual(ano2.turmas.length, 1 + 9); }
 assert(!e.turmas.some(t => t.codigo === '3ANEM'));
 const em = e.grupos.find(g => g.nome.startsWith('Ensino Médio'));
 assert.strictEqual(em.nome, 'Ensino Médio IF LGG – Manhã');
@@ -33,11 +38,11 @@ assert(!e.celulas.some(c => c.turma === '2AGRO' && c.disciplina === '704'), 'Art
 assert(e.grupos.find(g => g.nome.startsWith('Téc.')).curso.includes('2523'));
 assert.strictEqual(e.professores.length, 1, 'só professores do cadastro');
 assert.strictEqual(e.turmas.find(t => t.codigo === '1FD').rotulo, '1ªA FD'); assert.strictEqual(e.turmas.find(t => t.codigo === '1NEM').rotulo, '1ªA');
-assert.strictEqual(e.funcoes.length, 10);
+assert.strictEqual(e.funcoes.length, 8, '10 funções de 2026 − 2 de robótica (viraram turmas)');
 
 // 2027 com as turmas da Virada (9D nova, 7D fechada)
 e = N.montarAno(base, [{ codigo: '6A', turno: 'Manhã' }, { codigo: '9D', turno: 'Tarde' }, { codigo: '3ANEM', turno: 'Manhã' }, { codigo: '2AGRO', turno: 'Manhã' }], usuarios);
-assert.deepStrictEqual(e.turmas.map(t => t.codigo), ['6A', '3ANEM', '2AGRO', '9D']);
+assert.deepStrictEqual(e.turmas.map(t => t.codigo).filter(c => !c.startsWith('ROB')), ['6A', '3ANEM', '2AGRO', '9D']);
 const discs = t => e.celulas.filter(c => c.turma === t).map(c => c.disciplina).sort().join();
 assert.strictEqual(discs('3ANEM'), base.celulas.filter(c => c.turma === '3BNEM').map(c => c.disciplina).sort().join(), 'um 3º A em 2027 copia o 3º que continua (não o IF MAT)');
 assert.strictEqual(e.turmas.find(t => t.codigo === '9D').rotulo, '9ºD');
@@ -63,11 +68,11 @@ assert.strictEqual(t[ana.id].jornada, 32); assert.strictEqual(N.situacao(ana, t[
 ana.carga = 40; e.funcoes[5].professor = ana.id;   // PAEE 25h
 t = N.totais(e);
 assert.strictEqual(N.situacao(ana, t[ana.id]).nivel, 'erro', '57h passa de 40');
-e.funcoes[8].professor = 'p2';   // Robótica contraturno: 6 aulas → conta como aula (gera H.A.)
+e.celulas.filter(c => c.disciplina === 'ROB').slice(0, 3).forEach(c => { c.partes[0].professor = 'p2'; });   // 3 turmas de robótica = 6 aulas
 t = N.totais(e);
 assert.deepStrictEqual([t.p2.aulas, t.p2.ha, t.p2.jornada], [6, 2, 8]);
 const r = N.resumoGeral(e);
-assert.strictEqual(r.distribuidas, 13); assert.strictEqual(r.vagas, r.total - 13);
+assert.strictEqual(r.distribuidas, 13 + 6); assert.strictEqual(r.vagas, r.total - 19);
 
 assert(N.habilitado({ disciplinas: 'Matemática, Física' }, 'Mat.'));
 assert(N.habilitado({ disciplinas: 'Língua Portuguesa' }, 'L.Port'));
