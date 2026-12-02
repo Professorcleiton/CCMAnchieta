@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <script src="siga-core.js?v=15"></script>
+    <script src="distribuicao-nucleo.js?v=1"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Distribuição de Aulas | SIGA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; color: #1e293b; display: flex; flex-direction: column; }
+        header { background: #005088; color: #fff; padding: 10px 16px; border-bottom: 4px solid #eab308; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        header h1 { font-size: 17px; }
+        header a { color: #fff; text-decoration: none; font-size: 13px; }
+        header select { padding: 5px 8px; border-radius: 6px; border: none; font-weight: bold; }
+        #status { font-size: 12px; opacity: .9; }
+        .btn { border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; background: #e2e8f0; color: #0f172a; }
+        .btn:disabled { opacity: .5; cursor: default; }
+        .btn.azul { background: #005088; color: #fff; } .btn.verde { background: #16a34a; color: #fff; } .btn.amarelo { background: #eab308; color: #1e293b; }
+        .btn.ativo { outline: 3px solid #eab308; }
+        .barra { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; background: #fff; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+        .chip { border: 1px solid #cbd5e1; background: #fff; border-radius: 16px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+        .chip.on { background: #005088; color: #fff; border-color: #005088; }
+        .corpo { flex: 1; display: flex; min-height: 0; }
+        .mapa-wrap { flex: 1; overflow: auto; background: #fff; }
+        aside { width: 340px; border-left: 1px solid #e2e8f0; background: #f8fafc; display: flex; flex-direction: column; min-height: 0; }
+        .abas { display: flex; border-bottom: 1px solid #e2e8f0; }
+        .abas button { flex: 1; border: none; background: none; padding: 10px 4px; cursor: pointer; font-weight: 600; color: #64748b; font-size: 13px; }
+        .abas button.on { color: #005088; border-bottom: 3px solid #005088; background: #fff; }
+        .lat { flex: 1; overflow: auto; padding: 12px; font-size: 13px; }
+        table.mapa { border-collapse: separate; border-spacing: 0; font-size: 12px; }
+        table.mapa th, table.mapa td { border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; padding: 3px 4px; }
+        table.mapa thead th { position: sticky; background: #e2e8f0; z-index: 2; font-weight: 700; text-align: center; }
+        table.mapa thead tr:nth-child(1) th { top: 0; height: 26px; }
+        table.mapa thead tr:nth-child(2) th { top: 26px; height: 30px; font-size: 10px; font-weight: 400; color: #475569; }
+        table.mapa thead tr:nth-child(3) th { top: 56px; cursor: pointer; }
+        table.mapa .fixo1, table.mapa .fixo2 { position: sticky; background: #f8fafc; z-index: 1; }
+        table.mapa .fixo1 { left: 0; min-width: 52px; max-width: 52px; font-size: 10px; color: #475569; }
+        table.mapa .fixo2 { left: 52px; min-width: 120px; max-width: 120px; font-weight: 600; cursor: pointer; border-right: 2px solid #94a3b8; }
+        table.mapa thead .fixo1, table.mapa thead .fixo2 { z-index: 3; background: #e2e8f0; }
+        table.mapa th.grupo-ini, table.mapa td.grupo-ini { border-left: 2px solid #475569; }
+        td.cel { min-width: 76px; max-width: 110px; vertical-align: top; cursor: pointer; background: #fff; }
+        td.cinza { background: #cbd5e1; }
+        td.cinza.editavel { cursor: copy; }
+        td.cel.vaga { background: #fff7ed; }
+        td.cel.preencher { background: #fef9c3; }
+        td.cel.sel { outline: 3px solid #2563eb; outline-offset: -3px; }
+        td.cel.dest { box-shadow: inset 0 0 0 3px #eab308; }
+        .pt { display: flex; gap: 3px; align-items: center; line-height: 1.25; margin: 1px 0; white-space: nowrap; }
+        .pt b { min-width: 14px; }
+        .prof { border-radius: 4px; padding: 0 4px; font-size: 11px; color: #0f172a; overflow: hidden; text-overflow: ellipsis; max-width: 80px; }
+        .semprof { color: #c2410c; font-size: 10px; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+        .card h4 { font-size: 13px; margin-bottom: 6px; }
+        .lat label { display: block; font-size: 12px; color: #475569; margin: 6px 0 2px; }
+        .lat select, .lat input, .modal input, .modal select { width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+        .linha { display: flex; gap: 6px; align-items: center; }
+        .prof-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; cursor: pointer; }
+        .prof-item.on { border-color: #eab308; box-shadow: 0 0 0 2px #fde68a; }
+        .prof-item.inativo { opacity: .5; }
+        .badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; margin-left: 4px; }
+        .QPM { background: #dbeafe; color: #1e40af; } .PSS { background: #fce7f3; color: #9d174d; } .sem { background: #f1f5f9; color: #64748b; }
+        .barra-carga { height: 6px; background: #e2e8f0; border-radius: 3px; margin-top: 4px; overflow: hidden; }
+        .barra-carga div { height: 100%; }
+        .erro { color: #b91c1c; } .aviso { color: #b45309; } .falta { color: #2563eb; } .ok { color: #15803d; }
+        .resumo { margin-left: auto; font-weight: 600; }
+        .modal-fundo { position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: none; align-items: center; justify-content: center; z-index: 20; }
+        .modal { background: #fff; border-radius: 10px; width: min(1000px, 96vw); max-height: 90vh; display: flex; flex-direction: column; }
+        .modal header { border-radius: 10px 10px 0 0; justify-content: space-between; }
+        .modal .conteudo { overflow: auto; padding: 14px; font-size: 13px; }
+        .modal table { width: 100%; border-collapse: collapse; }
+        .modal th, .modal td { padding: 4px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+        .vazio { padding: 40px; text-align: center; color: #64748b; }
+        .so-edicao { }
+        body.leitura .so-edicao { display: none !important; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><i class="fa-solid fa-table-cells"></i> Mapa de Distribuição de Aulas</h1>
+        <select id="ano" onchange="trocarAno()"></select>
+        <span id="status"></span>
+        <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn so-edicao" id="btn-desfazer" onclick="desfazer()" disabled title="Desfazer a última mudança">↩️ Desfazer</button>
+            <button class="btn verde so-edicao" id="btn-salvar" onclick="salvar()">💾 Salvar</button>
+            <button class="btn" onclick="abrirImpressao()">🖨️ Imprimir</button>
+            <a href="restrito.html" style="align-self:center;"><i class="fa-solid fa-arrow-left"></i> SIGA</a>
+        </span>
+    </header>
+    <div class="barra" id="barra" style="display:none;">
+        <span>Mostrar:</span><span id="chips-grupos" style="display:flex;gap:4px;flex-wrap:wrap;"></span>
+        <button class="btn so-edicao" id="btn-varias" onclick="alternarVarias()" title="Clique em várias células (ou Ctrl+clique) e atribua de uma vez">☑️ Selecionar várias</button>
+        <button class="btn so-edicao" id="btn-editar" onclick="alternarEditar()" title="Mudar aulas, incluir ou tirar disciplinas e turmas">✏️ Editar matriz</button>
+        <span class="resumo" id="resumo"></span>
+    </div>
+    <div class="corpo">
+        <div class="mapa-wrap" id="mapa-wrap"><div class="vazio"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</div></div>
+        <aside id="lateral" style="display:none;">
+            <div class="abas">
+                <button data-aba="selecao" class="on" onclick="trocarAba('selecao')">Seleção</button>
+                <button data-aba="professores" onclick="trocarAba('professores')">Professores</button>
+                <button data-aba="funcoes" onclick="trocarAba('funcoes')">Outras funções</button>
+            </div>
+            <div class="lat" id="lat"></div>
+        </aside>
+    </div>
+
+    <div class="modal-fundo" id="modal-quadro" onclick="if(event.target===this)fecharQuadro()">
+        <div class="modal">
+            <header><h1 style="font-size:16px;">👩‍🏫 Quadro de professores <span id="quadro-ano"></span></h1><button class="btn" onclick="fecharQuadro()">Fechar</button></header>
+            <div class="conteudo" id="quadro"></div>
+        </div>
+    </div>
+
+    <div class="modal-fundo" id="modal-imprimir" onclick="if(event.target===this)this.style.display='none'">
+        <div class="modal" style="width:min(520px,96vw);">
+            <header><h1 style="font-size:16px;">🖨️ Imprimir</h1><button class="btn" onclick="document.getElementById('modal-imprimir').style.display='none'">Fechar</button></header>
+            <div class="conteudo">
+                <p style="margin-bottom:10px;">Escolha o formato. Abre uma página pronta para imprimir ou salvar em PDF.</p>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <button class="btn azul" onclick="imprimir('a3')">Mapa inteiro — A3 paisagem (uma folha)</button>
+                    <button class="btn azul" onclick="imprimir('a4')">Mapa em folhas A4 paisagem, para colar lado a lado</button>
+                    <button class="btn azul" onclick="imprimir('fichas')">Ficha de cada professor (A4)</button>
+                    <button class="btn" onclick="imprimir('vazio')">Mapa em branco (só as aulas, sem nomes)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const APPS_SCRIPT_URL = SIGA_CONFIG.APPS_SCRIPT_URL;
+    const N = window.DistribNucleo;
+    const esc = escaparHTML;
+    let sessao = null, podeEditar = false;
+    let meta = null;            // resposta do servidor (ano, versao, usuarios, turmasAno...)
+    let E = null;               // estado do mapa
+    let base2026 = null;
+    let sel = new Set();        // "disciplina|turma"
+    let destaque = '';
+    let gruposVisiveis = null;  // Set de nomes de grupo
+    let modoVarias = false, modoEditar = false;
+    let historico = [], sujo = false, timerSalvar = null, salvando = false;
+    let aba = 'selecao';
+
+    // ---------------------------------------------------------------- início
+    window.addEventListener('DOMContentLoaded', async () => {
+        try { sessao = JSON.parse(sessionStorage.getItem('sgi_ccma_session') || localStorage.getItem('sgi_ccma_session') || 'null'); } catch (e) {}
+        if (!sessao || !sessao.token) { location.href = 'restrito.html'; return; }
+        const nivel = parseInt(sessao.nivel, 10) || 0;
+        if (nivel < 3) { alert('Acesso restrito à Secretaria e à Direção.'); location.href = 'restrito.html'; return; }
+        podeEditar = nivel >= 4;
+        document.body.classList.toggle('leitura', !podeEditar);
+        try { base2026 = await (await fetch('dados/mapa-distribuicao-2026.json')).json(); } catch (e) { base2026 = null; }
+        await carregar();
+        window.addEventListener('beforeunload', ev => { if (sujo) { ev.preventDefault(); ev.returnValue = ''; } });
+    });
+
+    async function carregar(ano) {
+        document.getElementById('mapa-wrap').innerHTML = '<div class="vazio"><i class="fa-solid fa-spinner fa-spin"></i> Carregando...</div>';
+        try {
+            const r = await (await fetch(APPS_SCRIPT_URL + '?aba=distrib_dados' + (ano ? '&ano=' + ano : ''))).json();
+            if (r.status !== 'success') throw new Error(r.message || 'Resposta inesperada. O arquivo distribuicao.gs já foi instalado no Apps Script?');
+            meta = r;
+        } catch (e) {
+            document.getElementById('mapa-wrap').innerHTML = '<div class="vazio" style="color:#b91c1c;">❌ ' + esc(e.message) + '</div>';
+            return;
+        }
+        const anos = [...new Set([meta.anoAtual, meta.anoAtual + 1, meta.ano].concat(meta.anosSalvos || []))].sort();
+        document.getElementById('ano').innerHTML = anos.map(a => `<option${a === meta.ano ? ' selected' : ''}>${a}</option>`).join('');
+        E = meta.estado; historico = []; sujo = false; sel.clear(); destaque = '';
+        atualizarStatus();
+        if (!E) return telaCriar();
+        gruposVisiveis = new Set(E.grupos.map(g => g.nome));
+        document.getElementById('barra').style.display = 'flex';
+        document.getElementById('lateral').style.display = 'flex';
+        desenharTudo();
+    }
+
+    function trocarAno() {
+        if (sujo && !confirm('Há mudanças não salvas. Trocar de ano mesmo assim?')) { document.getElementById('ano').value = meta.ano; return; }
+        carregar(document.getElementById('ano').value);
+    }
+
+    function telaCriar() {
+        document.getElementById('barra').style.display = 'none';
+        document.getElementById('lateral').style.display = 'none';
+        const anterior = (meta.anosSalvos || []).filter(a => a < meta.ano).sort().pop();
+        const turmasTxt = meta.turmasAno && meta.turmasAno.length
+            ? `as <b>${meta.turmasAno.length} turmas de ${meta.ano}</b> salvas na Virada do Ano Letivo`
+            : `as mesmas turmas do mapa de 2026, mais a <b>1ª e a 2ª série do Agronegócio</b> (as turmas de ${meta.ano} ainda não foram salvas na Virada do Ano)`;
+        let h = `<div class="vazio" style="max-width:720px;margin:0 auto;text-align:left;">
+            <h2 style="color:#005088;margin-bottom:10px;">Mapa de ${esc(meta.ano)} ainda não foi criado</h2>`;
+        if (!podeEditar) { h += '<p>Peça à Direção para criar o mapa.</p></div>'; document.getElementById('mapa-wrap').innerHTML = h; return; }
+        h += `<p style="margin-bottom:12px;">O mapa novo usa ${turmasTxt}. Cada turma recebe as aulas da mesma série no mapa de base, e vocês ajustam o que mudar.
+              Os professores vêm do cadastro do SIGA; no <b>Quadro de professores</b> vocês marcam QPM/PSS, a carga, quem sai e quem chega.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">`;
+        if (anterior) h += `<button class="btn azul" onclick="criarMapa(${anterior})">Criar a partir do mapa de ${anterior}</button>`;
+        if (base2026) h += `<button class="btn ${anterior ? '' : 'azul'}" onclick="criarMapa(0)">Criar a partir do mapa de 2026 (papel)</button>`;
+        h += '</div></div>';
+        document.getElementById('mapa-wrap').innerHTML = h;
+    }
+
+    async function criarMapa(anoBase) {
+        let base = base2026, professoresAntes = null;
+        if (anoBase) {
+            const r = await (await fetch(APPS_SCRIPT_URL + '?aba=distrib_dados&ano=' + anoBase)).json();
+            if (!r.estado) return alert('Não achei o mapa de ' + anoBase);
+            base = Object.assign({ ano: anoBase }, r.estado);
+            professoresAntes = r.estado.professores;
+        }
+        E = N.montarAno(base, meta.turmasAno, meta.usuarios);
+        if (professoresAntes) {
+            // mantém vínculo, carga e quem já estava no quadro
+            const antes = {};
+            professoresAntes.forEach(p => { antes[p.id] = p; });
+            E.professores = E.professores.map(p => antes[p.id] ? Object.assign({}, antes[p.id]) : p)
+                .concat(professoresAntes.filter(p => !E.professores.some(x => x.id === p.id)).map(p => Object.assign({}, p)));
+        }
+        gruposVisiveis = new Set(E.grupos.map(g => g.nome));
+        document.getElementById('barra').style.display = 'flex';
+        document.getElementById('lateral').style.display = 'flex';
+        mudou();
+        desenharTudo();
+        abrirQuadro();
+    }
+
+    // ---------------------------------------------------------------- utilidades
+    const chave = (d, t) => d + '|' + t;
+    const celula = (d, t) => E.celulas.find(c => c.disciplina === d && c.turma === t);
+    const prof = id => E.professores.find(p => p.id === id);
+    const disc = id => E.disciplinas.find(d => d.id === id) || { id, codigo: '', nome: id };
+    const rotT = c => (E.turmas.find(t => t.codigo === c) || { rotulo: c }).rotulo;
+    const apelido = p => { if (!p) return ''; const w = p.nome.split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] + '.' : w[0]; };
+    const cor = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h},70%,82%)`; };
+    const turmasVisiveis = () => E.grupos.filter(g => gruposVisiveis.has(g.nome)).flatMap(g => g.turmas.map((t, i) => ({ t, ini: i === 0 })));
+
+    function mudou() {
+        sujo = true;
+        atualizarStatus();
+        if (!podeEditar) return;
+        clearTimeout(timerSalvar);
+        timerSalvar = setTimeout(salvar, 4000);
+    }
+    function guardar() {
+        historico.push(JSON.stringify(E));
+        if (historico.length > 40) historico.shift();
+        document.getElementById('btn-desfazer').disabled = false;
+    }
+    function desfazer() {
+        if (!historico.length) return;
+        E = JSON.parse(historico.pop());
+        document.getElementById('btn-desfazer').disabled = !historico.length;
+        mudou(); desenharTudo();
+    }
+    function atualizarStatus() {
+        const s = document.getElementById('status');
+        if (!meta) return;
+        s.textContent = salvando ? '⏳ salvando...' : sujo ? '✏️ mudanças não salvas' : (meta.versao ? `salvo (versão ${meta.versao}${meta.salvoEm ? ', ' + meta.salvoEm : ''}${meta.por ? ' por ' + meta.por : ''})` : '');
+    }
+
+    async function salvar(forcar) {
+        if (!podeEditar || !E || salvando) return;
+        clearTimeout(timerSalvar);
+        salvando = true; atualizarStatus();
+        try {
+            const r = await (await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify({ operacao: 'DISTRIB_SALVAR', ano: meta.ano, versao: meta.versao, estado: E, forcar: !!forcar }) })).json();
+            if (r.status === 'success') { meta.versao = r.versao; meta.salvoEm = new Date().toLocaleString('pt-BR').slice(0, 16); meta.por = sessao.email; sujo = false; }
+            else if (r.status === 'conflito') {
+                salvando = false;
+                if (confirm('⚠️ ' + r.message + '\n\nOK = gravar a SUA versão por cima\nCancelar = recarregar a versão salva (suas mudanças desta tela se perdem)')) return salvar(true);
+                sujo = false; return carregar(meta.ano);
+            } else alert('❌ ' + (r.message || 'Não foi possível salvar.'));
+        } catch (e) { document.getElementById('status').textContent = '⚠️ sem conexão — tentando de novo...'; timerSalvar = setTimeout(salvar, 15000); }
+        finally { salvando = false; atualizarStatus(); }
+    }
+
+    // ---------------------------------------------------------------- mapa
+    function desenharTudo() { desenharChips(); desenharMapa(); desenharLateral(); desenharResumo(); }
+
+    function desenharChips() {
+        document.getElementById('chips-grupos').innerHTML = E.grupos.map((g, i) =>
+            `<span class="chip ${gruposVisiveis.has(g.nome) ? 'on' : ''}" onclick="alternarGrupo(${i})">${esc(g.nome)}</span>`).join('') +
+            (modoEditar ? '<button class="btn" style="padding:3px 8px;" onclick="novaTurma()">➕ Turma</button><button class="btn" style="padding:3px 8px;" onclick="novaDisciplina()">➕ Disciplina</button>' : '');
+    }
+    function alternarGrupo(i) {
+        const n = E.grupos[i].nome;
+        gruposVisiveis.has(n) ? gruposVisiveis.delete(n) : gruposVisiveis.add(n);
+        if (!gruposVisiveis.size) gruposVisiveis.add(n);
+        desenharChips(); desenharMapa();
+    }
+
+    function desenharMapa() {
+        const cols = turmasVisiveis();
+        const visiveis = new Set(cols.map(c => c.t));
+        const usadas = new Set(E.celulas.filter(c => visiveis.has(c.turma)).map(c => c.disciplina));
+        const linhas = E.disciplinas.filter(d => modoEditar || usadas.has(d.id));
+        let h = '<table class="mapa"><thead><tr><th class="fixo1"></th><th class="fixo2"></th>';
+        E.grupos.filter(g => gruposVisiveis.has(g.nome)).forEach(g => { h += `<th class="grupo-ini" colspan="${g.turmas.length}">${esc(g.nome)}</th>`; });
+        h += '</tr><tr><th class="fixo1">Cód.</th><th class="fixo2">Disciplina</th>';
+        E.grupos.filter(g => gruposVisiveis.has(g.nome)).forEach(g => { h += `<th class="grupo-ini" colspan="${g.turmas.length}">${esc(g.curso || '')}</th>`; });
+        h += '</tr><tr><th class="fixo1"></th><th class="fixo2" style="font-size:10px;font-weight:400;">clique no nome da disciplina ou da turma para selecionar a linha ou a coluna</th>';
+        cols.forEach(c => {
+            const tot = E.celulas.filter(x => x.turma === c.t).reduce((s, x) => s + x.partes.reduce((a, p) => a + (parseInt(p.aulas, 10) || 0), 0), 0);
+            h += `<th class="${c.ini ? 'grupo-ini' : ''}" onclick="selecionarColuna('${esc(c.t)}', event)" title="${tot} aulas por semana">${esc(rotT(c.t))}<br><small style="font-weight:400;color:#64748b;">${tot} aulas</small></th>`;
+        });
+        h += '</tr></thead><tbody>';
+        linhas.forEach(d => {
+            h += `<tr><td class="fixo1">${esc(d.codigo)}</td><td class="fixo2" onclick="selecionarLinha('${esc(d.id)}', event)" title="${esc(d.nome)}">${esc(d.nome)}</td>`;
+            cols.forEach(c => {
+                const cel = celula(d.id, c.t), k = chave(d.id, c.t);
+                const gi = c.ini ? ' grupo-ini' : '';
+                if (!cel) { h += `<td class="cinza${gi}${modoEditar ? ' editavel' : ''}" ${modoEditar ? `onclick="criarCelula('${esc(d.id)}','${esc(c.t)}')" title="Clique para incluir esta disciplina nesta turma"` : ''}></td>`; return; }
+                const vaga = cel.partes.some(p => !p.professor);
+                const dest = destaque && cel.partes.some(p => p.professor === destaque);
+                h += `<td class="cel${gi}${vaga ? ' vaga' : ''}${cel.preencher ? ' preencher' : ''}${sel.has(k) ? ' sel' : ''}${dest ? ' dest' : ''}" onclick="clicarCelula('${esc(d.id)}','${esc(c.t)}', event)">`;
+                cel.partes.forEach(p => {
+                    const pr = prof(p.professor);
+                    h += `<div class="pt"><b>${esc(p.rotulo || p.aulas)}</b>${p.obs ? `<small>(${esc(p.obs)})</small>` : ''}` +
+                        (pr ? `<span class="prof" style="background:${cor(pr.id)}" title="${esc(pr.nome)}">${esc(apelido(pr))}</span>` : '<span class="semprof">vaga</span>') + '</div>';
+                });
+                h += '</td>';
+            });
+            h += '</tr>';
+        });
+        h += '</tbody></table>';
+        const wrap = document.getElementById('mapa-wrap');
+        const sx = wrap.scrollLeft, sy = wrap.scrollTop;
+        wrap.innerHTML = h;
+        wrap.scrollLeft = sx; wrap.scrollTop = sy;
+    }
+
+    function desenharResumo() {
+        const r = N.resumoGeral(E);
+        const pct = r.total ? Math.round(r.distribuidas / r.total * 100) : 0;
+        document.getElementById('resumo').innerHTML = `${r.distribuidas} de ${r.total} aulas distribuídas (${pct}%) · <span style="color:${r.vagas ? '#c2410c' : '#15803d'};">${r.vagas} vagas</span>`;
+    }
+
+    function clicarCelula(d, t, ev) {
+        const k = chave(d, t);
+        if (modoVarias || ev.ctrlKey || ev.metaKey || ev.shiftKey) { sel.has(k) ? sel.delete(k) : sel.add(k); }
+        else { sel = new Set([k]); }
+        trocarAba('selecao', true);
+        desenharMapa(); desenharLateral();
+    }
+    function selecionarLinha(d, ev) {
+        const cols = new Set(turmasVisiveis().map(c => c.t));
+        const ks = E.celulas.filter(c => c.disciplina === d && cols.has(c.turma)).map(c => chave(c.disciplina, c.turma));
+        if (!(ev.ctrlKey || ev.metaKey || ev.shiftKey || modoVarias)) sel = new Set();
+        ks.forEach(k => sel.add(k));
+        trocarAba('selecao', true); desenharMapa(); desenharLateral();
+    }
+    function selecionarColuna(t, ev) {
+        const ks = E.celulas.filter(c => c.turma === t).map(c => chave(c.disciplina, c.turma));
+        if (!(ev.ctrlKey || ev.metaKey || ev.shiftKey || modoVarias)) sel = new Set();
+        ks.forEach(k => sel.add(k));
+        trocarAba('selecao', true); desenharMapa(); desenharLateral();
+    }
+    function alternarVarias() { modoVarias = !modoVarias; document.getElementById('btn-varias').classList.toggle('ativo', modoVarias); if (!modoVarias && sel.size > 1) { sel.clear(); desenharMapa(); desenharLateral(); } }
+    function alternarEditar() { modoEditar = !modoEditar; document.getElementById('btn-editar').classList.toggle('ativo', modoEditar); desenharTudo(); }
+
+    // ---------------------------------------------------------------- lateral
+    function trocarAba(a, semDesenhar) {
+        aba = a;
+        document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
+        if (!semDesenhar) desenharLateral();
+    }
+    function desenharLateral() {
+        if (!E) return;
+        if (aba === 'professores') return desenharProfessores();
+        if (aba === 'funcoes') return desenharFuncoes();
+        desenharSelecao();
+    }
+
+    function opcoesProfessor(atual, nomeDisc) {
+        const t = N.totais(E);
+        const ativos = E.professores.filter(p => p.ativo !== false || p.id === atual);
+        const grupo = (rot, lista) => lista.length ? `<optgroup label="${rot}">` + lista.map(p => {
+            const x = t[p.id] || { jornada: 0 };
+            const carga = parseInt(p.carga, 10) || 0;
+            const hab = nomeDisc && N.habilitado(p, nomeDisc) ? '★ ' : '';
+            const alerta = x.jornada > N.LIMITE_SEMANA ? ' ⚠️' : '';
+            return `<option value="${esc(p.id)}"${p.id === atual ? ' selected' : ''}>${hab}${esc(p.nome)} — ${x.jornada}h${carga ? '/' + carga : ''}${alerta}</option>`;
+        }).join('') + '</optgroup>' : '';
+        const ord = l => l.sort((a, b) => (nomeDisc ? (N.habilitado(b, nomeDisc) - N.habilitado(a, nomeDisc)) : 0) || a.nome.localeCompare(b.nome, 'pt-BR'));
+        return '<option value="">— vaga —</option>' + grupo('QPM', ord(ativos.filter(p => p.vinculo === 'QPM'))) + grupo('PSS', ord(ativos.filter(p => p.vinculo === 'PSS'))) +
+            grupo('Sem vínculo informado', ord(ativos.filter(p => p.vinculo !== 'QPM' && p.vinculo !== 'PSS')));
+    }
+
+    function desenharSelecao() {
+        const lat = document.getElementById('lat');
+        const ks = [...sel].filter(k => { const [d, t] = k.split('|'); return celula(d, t); });
+        if (!ks.length) {
+            lat.innerHTML = `<div class="card"><h4>Como usar</h4><p>Clique numa célula para escolher o professor. ${podeEditar ? 'Para várias de uma vez, use <b>☑️ Selecionar várias</b> (ou Ctrl+clique), ou clique no nome da disciplina (linha) ou da turma (coluna).' : ''}</p>
+                <p style="margin-top:6px;">★ = a disciplina está no cadastro do professor. As horas mostradas somam aulas + hora-atividade (tabela) + outras funções; máximo de 40h.</p></div>`;
+            return;
+        }
+        if (ks.length === 1) {
+            const [d, t] = ks[0].split('|');
+            const c = celula(d, t), dd = disc(d);
+            let h = `<div class="card"><h4>${esc(dd.nome)} ${dd.codigo ? '<small style="color:#64748b;">(' + esc(dd.codigo) + ')</small>' : ''} — ${esc(rotT(t))}</h4>`;
+            c.partes.forEach((p, i) => {
+                h += `<div style="border-top:1px solid #f1f5f9;padding-top:6px;margin-top:6px;">` +
+                    (c.partes.length > 1 ? `<b>Professor ${i + 1}</b>` : '') +
+                    `<label>Professor</label><select ${podeEditar ? '' : 'disabled'} onchange="atribuirParte('${esc(d)}','${esc(t)}',${i},this.value)">${opcoesProfessor(p.professor, dd.nome)}</select>`;
+                if (modoEditar) {
+                    h += `<div class="linha"><div style="flex:1;"><label>Aulas (como no mapa: 2, 1np, 2p 1np)</label><input value="${esc(p.rotulo || '')}" onchange="editarParte('${esc(d)}','${esc(t)}',${i},'rotulo',this.value)"></div>
+                        <div style="flex:1;"><label>Obs.</label><input value="${esc(p.obs || '')}" placeholder="tarde, contraturno..." onchange="editarParte('${esc(d)}','${esc(t)}',${i},'obs',this.value)"></div></div>`;
+                    if (c.partes.length > 1) h += `<button class="btn" style="margin-top:4px;" onclick="removerParte('${esc(d)}','${esc(t)}',${i})">Tirar esta parte</button>`;
+                } else {
+                    h += `<div style="color:#64748b;margin-top:3px;">${esc(p.rotulo || p.aulas)} aula(s)${p.obs ? ' — ' + esc(p.obs) : ''}</div>`;
+                }
+                h += '</div>';
+            });
+            if (modoEditar) h += `<div class="linha" style="margin-top:8px;"><button class="btn" onclick="dividirCelula('${esc(d)}','${esc(t)}')">➕ Dividir com outro professor</button>
+                <button class="btn" style="color:#b91c1c;" onclick="apagarCelula('${esc(d)}','${esc(t)}')">🗑️ Tirar da turma</button></div>`;
+            else if (podeEditar) h += '<p style="font-size:11px;color:#64748b;margin-top:8px;">Para mudar o número de aulas ou dividir entre professores, ligue ✏️ Editar matriz.</p>';
+            h += '</div>';
+            lat.innerHTML = h + resumoDaSelecao([ks[0]]);
+            return;
+        }
+        let aulas = 0, vagas = 0;
+        const nomes = new Set();
+        ks.forEach(k => { const [d, t] = k.split('|'); nomes.add(disc(d).nome); celula(d, t).partes.forEach(p => { const a = parseInt(p.aulas, 10) || 0; aulas += a; if (!p.professor) vagas += a; }); });
+        const umaDisc = nomes.size === 1 ? [...nomes][0] : '';
+        lat.innerHTML = `<div class="card"><h4>${ks.length} células selecionadas</h4>
+            <p>${aulas} aulas no total, ${vagas} vagas${umaDisc ? ' — ' + esc(umaDisc) : ''}.</p>
+            ${podeEditar ? `<label>Professor</label><select id="prof-varias">${opcoesProfessor('', umaDisc)}</select>
+            <div class="linha" style="margin-top:8px;flex-wrap:wrap;">
+                <button class="btn azul" onclick="atribuirVarias(false)">Atribuir às vagas</button>
+                <button class="btn" onclick="atribuirVarias(true)">Atribuir a todas (substitui)</button>
+                <button class="btn" onclick="limparSelecao()">Tirar professor</button>
+            </div>` : ''}
+            <button class="btn" style="margin-top:8px;" onclick="sel.clear();desenharMapa();desenharLateral();">Limpar seleção</button></div>` + resumoDaSelecao(ks);
+    }
+
+    function resumoDaSelecao(ks) {
+        const ids = new Set();
+        ks.forEach(k => { const [d, t] = k.split('|'); celula(d, t).partes.forEach(p => p.professor && ids.add(p.professor)); });
+        if (!ids.size) return '';
+        const t = N.totais(E);
+        return '<div class="card"><h4>Professores destas células</h4>' + [...ids].map(id => cartaoProfessor(prof(id), t[id])).join('') + '</div>';
+    }
+
+    function atribuirParte(d, t, i, id) { guardar(); celula(d, t).partes[i].professor = id || undefined; if (!id) delete celula(d, t).partes[i].professor; depoisDeMudar(); }
+    function atribuirVarias(substituir) {
+        const id = document.getElementById('prof-varias').value;
+        guardar();
+        sel.forEach(k => { const [d, t] = k.split('|'); const c = celula(d, t); if (!c) return; c.partes.forEach(p => { if (substituir || !p.professor) { if (id) p.professor = id; else delete p.professor; } }); });
+        depoisDeMudar();
+    }
+    function limparSelecao() { guardar(); sel.forEach(k => { const [d, t] = k.split('|'); const c = celula(d, t); if (c) c.partes.forEach(p => delete p.professor); }); depoisDeMudar(); }
+    function editarParte(d, t, i, campo, v) {
+        guardar();
+        const c = celula(d, t), p = c.partes[i];
+        if (campo === 'rotulo') { p.rotulo = v.trim(); p.aulas = N.aulasDoRotulo(v); if (p.aulas) delete c.preencher; }
+        else { if (v.trim()) p.obs = v.trim(); else delete p.obs; }
+        depoisDeMudar();
+    }
+    function dividirCelula(d, t) { guardar(); celula(d, t).partes.push({ rotulo: '?', aulas: 0 }); depoisDeMudar(); }
+    function removerParte(d, t, i) { guardar(); celula(d, t).partes.splice(i, 1); depoisDeMudar(); }
+    function apagarCelula(d, t) {
+        if (!confirm('Tirar ' + disc(d).nome + ' da turma ' + rotT(t) + '?')) return;
+        guardar(); E.celulas = E.celulas.filter(c => !(c.disciplina === d && c.turma === t)); sel.delete(chave(d, t)); depoisDeMudar();
+    }
+    function criarCelula(d, t) {
+        const r = prompt('Quantas aulas de ' + disc(d).nome + ' na turma ' + rotT(t) + '? (ex.: 2, 1np, 2p 1np)', '2');
+        if (!r) return;
+        guardar(); E.celulas.push({ disciplina: d, turma: t, partes: [{ rotulo: r.trim(), aulas: N.aulasDoRotulo(r) }] });
+        sel = new Set([chave(d, t)]); depoisDeMudar();
+    }
+    function novaDisciplina() {
+        const nome = prompt('Nome da disciplina (como aparece no mapa):'); if (!nome) return;
+        const codigo = (prompt('Código SERE (pode deixar em branco):') || '').trim();
+        guardar();
+        const id = codigo && !E.disciplinas.some(x => x.id === codigo) ? codigo : 'D' + Date.now();
+        E.disciplinas.push({ id, codigo, nome: nome.trim() });
+        depoisDeMudar();
+        alert('Disciplina incluída no fim da lista. Clique nas células cinzas da linha para incluir as aulas em cada turma.');
+    }
+    function novaTurma() {
+        const codigo = (prompt('Código da turma (ex.: 9D, 2AGRO, 3CNEM):') || '').trim().toUpperCase();
+        if (!codigo) return;
+        if (E.turmas.some(t => t.codigo === codigo)) return alert('Essa turma já está no mapa.');
+        const grupo = prompt('Em qual grupo de colunas?\n\n' + E.grupos.map((g, i) => (i + 1) + ' — ' + g.nome).join('\n'), '1');
+        const g = E.grupos[(parseInt(grupo, 10) || 0) - 1];
+        if (!g) return;
+        guardar();
+        E.turmas.push({ codigo, rotulo: N.rotuloTurma(codigo) });
+        g.turmas.push(codigo);
+        const modelo = E.turmas.find(t => t.codigo !== codigo && N.infoTurma(t.codigo).serie === N.infoTurma(codigo).serie && N.infoTurma(t.codigo).curso === N.infoTurma(codigo).curso);
+        if (modelo && confirm('Copiar as aulas da turma ' + modelo.rotulo + '?')) {
+            E.celulas.filter(c => c.turma === modelo.codigo).forEach(c => E.celulas.push({ disciplina: c.disciplina, turma: codigo, partes: c.partes.map(p => ({ rotulo: p.rotulo, aulas: p.aulas, obs: p.obs })) }));
+        }
+        gruposVisiveis.add(g.nome);
+        depoisDeMudar();
+    }
+    function depoisDeMudar() { mudou(); desenharMapa(); desenharLateral(); desenharResumo(); }
+
+    // ---------------------------------------------------------------- professores
+    function cartaoProfessor(p, x) {
+        if (!p) return '';
+        x = x || { aulas: 0, ha: 0, funcoes: 0, jornada: 0 };
+        const s = N.situacao(p, x);
+        const carga = parseInt(p.carga, 10) || 0, alvo = Math.max(carga || N.LIMITE_SEMANA, x.jornada);
+        const corBarra = s.nivel === 'erro' ? '#dc2626' : s.nivel === 'aviso' ? '#f59e0b' : s.nivel === 'ok' ? '#16a34a' : '#3b82f6';
+        return `<div class="prof-item ${destaque === p.id ? 'on' : ''} ${p.ativo === false ? 'inativo' : ''}" onclick="destacar('${esc(p.id)}')">
+            <div><b>${esc(p.nome)}</b><span class="badge ${p.vinculo === 'QPM' ? 'QPM' : p.vinculo === 'PSS' ? 'PSS' : 'sem'}">${esc(p.vinculo || 'sem vínculo')}${carga ? ' ' + carga + 'h' : ''}</span></div>
+            <div style="color:#475569;">${x.aulas} aulas + ${x.ha} H.A.${x.funcoes ? ' + ' + x.funcoes + 'h funções' : ''} = <b>${x.jornada}h</b> <span class="${s.nivel}">${esc(s.texto)}</span></div>
+            <div class="barra-carga"><div style="width:${Math.min(100, x.jornada / alvo * 100)}%;background:${corBarra};"></div></div></div>`;
+    }
+    function destacar(id) { destaque = destaque === id ? '' : id; desenharMapa(); desenharLateral(); }
+
+    function desenharProfessores() {
+        const t = N.totais(E);
+        const busca = (document.getElementById('busca-prof') || {}).value || '';
+        const ordem = p => (p.ativo === false ? 3 : p.vinculo === 'QPM' ? 0 : p.vinculo === 'PSS' ? 1 : 2);
+        const lista = E.professores.filter(p => !busca || N.norm(p.nome).includes(N.norm(busca)))
+            .sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
+        const acima = E.professores.filter(p => (t[p.id] || {}).jornada > N.LIMITE_SEMANA).length;
+        document.getElementById('lat').innerHTML =
+            `<div class="linha" style="margin-bottom:8px;"><input id="busca-prof" placeholder="Buscar professor" value="${esc(busca)}" oninput="desenharProfessores();this.focus();this.setSelectionRange(this.value.length,this.value.length)">
+            <button class="btn azul so-edicao" style="white-space:nowrap;" onclick="abrirQuadro()">Quadro</button></div>` +
+            (acima ? `<div class="card erro">⚠️ ${acima} professor(es) acima de 40h.</div>` : '') +
+            '<p style="font-size:11px;color:#64748b;margin-bottom:6px;">Clique num professor para destacar as aulas dele no mapa. Ordem: QPM, PSS, sem vínculo, fora do quadro.</p>' +
+            lista.map(p => cartaoProfessor(p, t[p.id])).join('');
+    }
+
+    function abrirQuadro() {
+        document.getElementById('modal-quadro').style.display = 'flex';
+        document.getElementById('quadro-ano').textContent = meta.ano;
+        desenharQuadro();
+    }
+    function fecharQuadro() { document.getElementById('modal-quadro').style.display = 'none'; desenharTudo(); }
+    function desenharQuadro() {
+        const t = N.totais(E);
+        const ordem = p => (p.vinculo === 'QPM' ? 0 : p.vinculo === 'PSS' ? 1 : 2);
+        const lista = E.professores.map((p, i) => ({ p, i })).sort((a, b) => (a.p.ativo === false) - (b.p.ativo === false) || ordem(a.p) - ordem(b.p) || a.p.nome.localeCompare(b.p.nome, 'pt-BR'));
+        let h = `<p style="margin-bottom:10px;">Marque <b>QPM</b> ou <b>PSS</b> e a carga de cada um. Desmarque <b>No quadro</b> para quem vai sair (some da lista de escolha; o mapa do ano anterior não muda).
+            Inclua os professores novos, mesmo sem login no SIGA. A carga conta aulas + hora-atividade + outras funções (máximo 40h).</p>
+            <div class="linha" style="margin-bottom:10px;"><button class="btn azul" onclick="novoProfessor()">➕ Professor novo</button><button class="btn" onclick="trazerCadastro()">Trazer quem está no cadastro do SIGA</button></div>
+            <table><tr><th>No quadro</th><th>Nome</th><th>Vínculo</th><th>Carga</th><th>Disciplinas (habilitação)</th><th>Atribuído</th><th></th></tr>`;
+        lista.forEach(({ p, i }) => {
+            const x = t[p.id] || { jornada: 0, celulas: 0 };
+            h += `<tr style="${p.ativo === false ? 'opacity:.55;' : ''}"><td style="text-align:center;"><input type="checkbox" style="width:auto;" ${p.ativo !== false ? 'checked' : ''} onchange="editarProf(${i},'ativo',this.checked)"></td>
+                <td><input value="${esc(p.nome)}" onchange="editarProf(${i},'nome',this.value)"></td>
+                <td style="width:90px;"><select onchange="editarProf(${i},'vinculo',this.value)"><option value="">—</option><option${p.vinculo === 'QPM' ? ' selected' : ''}>QPM</option><option${p.vinculo === 'PSS' ? ' selected' : ''}>PSS</option></select></td>
+                <td style="width:90px;"><input list="cargas" value="${esc(p.carga || '')}" placeholder="h" onchange="editarProf(${i},'carga',this.value)"></td>
+                <td><input value="${esc(p.disciplinas || '')}" placeholder="Matemática, Física" onchange="editarProf(${i},'disciplinas',this.value)"></td>
+                <td style="white-space:nowrap;">${x.jornada}h</td>
+                <td>${x.celulas ? '' : `<button class="btn" title="Excluir" onclick="excluirProf(${i})">🗑️</button>`}</td></tr>`;
+        });
+        h += '</table><datalist id="cargas"><option value="20"><option value="40"></datalist>';
+        document.getElementById('quadro').innerHTML = h;
+    }
+    function editarProf(i, campo, v) {
+        guardar();
+        const p = E.professores[i];
+        if (campo === 'carga') { const n = parseInt(v, 10); p.carga = n > 0 ? Math.min(40, n) : ''; }
+        else if (campo === 'ativo') {
+            p.ativo = v;
+            const x = N.totais(E)[p.id];
+            if (!v && x && (x.celulas || x.funcoes) && confirm(p.nome + ' tem aulas ou funções neste mapa. Deixar essas aulas vagas?')) {
+                E.celulas.forEach(c => c.partes.forEach(pt => { if (pt.professor === p.id) delete pt.professor; }));
+                E.funcoes.forEach(f => { if (f.professor === p.id) f.professor = ''; });
+            }
+        } else p[campo] = typeof v === 'string' ? v.trim() : v;
+        if (campo === 'vinculo' && v === 'QPM' && !p.carga) p.carga = 20;
+        mudou(); desenharQuadro();
+    }
+    function novoProfessor() {
+        const nome = (prompt('Nome do professor:') || '').trim(); if (!nome) return;
+        if (E.professores.some(p => N.norm(p.nome) === N.norm(nome))) return alert('Já existe um professor com esse nome no quadro.');
+        guardar();
+        E.professores.push({ id: 'n-' + Date.now(), nome, email: '', vinculo: 'PSS', carga: '', disciplinas: '', ativo: true });
+        mudou(); desenharQuadro();
+    }
+    function trazerCadastro() {
+        const novos = (meta.usuarios || []).filter(u => u.nome && (/prof|dire|pedag|coord/i.test(u.setor || '') || u.disciplinas) && !E.professores.some(p => p.id === u.email || N.norm(p.nome) === N.norm(u.nome)));
+        if (!novos.length) return alert('Todos os professores do cadastro já estão no quadro.');
+        guardar();
+        novos.forEach(u => E.professores.push({ id: u.email, nome: u.nome, email: u.email, vinculo: '', carga: '', disciplinas: u.disciplinas || '', ativo: true }));
+        mudou(); desenharQuadro();
+        alert(novos.length + ' professor(es) incluído(s).');
+    }
+    function excluirProf(i) { if (!confirm('Excluir ' + E.professores[i].nome + ' do quadro?')) return; guardar(); E.professores.splice(i, 1); mudou(); desenharQuadro(); }
+
+    // ---------------------------------------------------------------- funções
+    function desenharFuncoes() {
+        const t = N.totais(E);
+        let h = '<p style="font-size:12px;color:#64748b;margin-bottom:8px;">A parte de baixo do mapa em papel. Horas de função entram na jornada do professor; a Robótica do contraturno conta como aula (gera hora-atividade).</p>';
+        E.funcoes.forEach((f, i) => {
+            h += `<div class="card">${modoEditar ? `<div class="linha"><input value="${esc(f.funcao)}" onchange="editarFuncao(${i},'funcao',this.value)">
+                    <button class="btn" title="Tirar" onclick="removerFuncao(${i})">🗑️</button></div>
+                    <div class="linha" style="margin-top:4px;"><select onchange="editarFuncao(${i},'turno',this.value)">${['Manhã', 'Tarde', 'Integral', 'Noite'].map(x => `<option${x === f.turno ? ' selected' : ''}>${x}</option>`).join('')}</select>
+                    <input type="number" min="0" max="40" value="${esc(f.horas)}" onchange="editarFuncao(${i},'horas',this.value)" title="${f.aulas ? 'aulas' : 'horas'}" style="width:80px;"><span>${f.aulas ? 'aulas' : 'h'}</span></div>`
+                : `<h4>${esc(f.funcao)} — ${esc(f.turno || '')}: ${esc(f.horas)}${f.aulas ? ' aulas' : 'h'}</h4>`}
+                <select ${podeEditar ? '' : 'disabled'} style="margin-top:4px;" onchange="editarFuncao(${i},'professor',this.value)">${opcoesProfessor(f.professor, '')}</select></div>`;
+        });
+        if (modoEditar) h += '<button class="btn" onclick="novaFuncao()">➕ Função</button>';
+        else if (podeEditar) h += '<p style="font-size:11px;color:#64748b;">Para incluir funções ou mudar horas, ligue ✏️ Editar matriz.</p>';
+        document.getElementById('lat').innerHTML = h;
+    }
+    function editarFuncao(i, campo, v) { guardar(); E.funcoes[i][campo] = campo === 'horas' ? Math.max(0, parseInt(v, 10) || 0) : v; mudou(); desenharFuncoes(); desenharResumo(); if (destaque) desenharMapa(); }
+    function removerFuncao(i) { guardar(); E.funcoes.splice(i, 1); mudou(); desenharFuncoes(); }
+    function novaFuncao() { const n = prompt('Nome da função (ex.: Pedagogo(a), Coord. de Área):'); if (!n) return; guardar(); E.funcoes.push({ funcao: n.trim(), turno: 'Manhã', horas: 0, professor: '' }); mudou(); desenharFuncoes(); }
+
+    // ---------------------------------------------------------------- impressão
+    function abrirImpressao() { if (!E) return alert('Crie o mapa primeiro.'); document.getElementById('modal-imprimir').style.display = 'flex'; }
+
+    function tabelaImpressao(turmas, comNomes) {
+        const vis = new Set(turmas);
+        const linhas = E.disciplinas.filter(d => E.celulas.some(c => c.disciplina === d.id && vis.has(c.turma)));
+        const grupos = E.grupos.map(g => ({ nome: g.nome, curso: g.curso, turmas: g.turmas.filter(t => vis.has(t)) })).filter(g => g.turmas.length);
+        let h = '<table><thead><tr><th></th><th></th>' + grupos.map(g => `<th class="gi" colspan="${g.turmas.length}">${esc(g.nome)}</th>`).join('') + '</tr>';
+        h += '<tr><th>Cód.</th><th>Disc.</th>' + grupos.map(g => `<th class="gi curso" colspan="${g.turmas.length}">${esc(g.curso || '')}</th>`).join('') + '</tr>';
+        h += '<tr><th></th><th></th>' + grupos.map(g => g.turmas.map((t, i) => `<th class="${i ? '' : 'gi'}">${esc(rotT(t))}</th>`).join('')).join('') + '</tr></thead><tbody>';
+        linhas.forEach(d => {
+            h += `<tr><td class="cod">${esc(d.codigo)}</td><td class="disc">${esc(d.nome)}</td>`;
+            grupos.forEach(g => g.turmas.forEach((t, i) => {
+                const c = celula(d.id, t);
+                if (!c) { h += `<td class="cz ${i ? '' : 'gi'}"></td>`; return; }
+                h += `<td class="${i ? '' : 'gi'}">` + c.partes.map(p => `<div><b>${esc(p.rotulo || p.aulas)}</b>${p.obs ? ' <i>(' + esc(p.obs) + ')</i>' : ''}${comNomes && prof(p.professor) ? '<br><span class="n">' + esc(prof(p.professor).nome) + '</span>' : (comNomes ? '<br><span class="n v">________</span>' : '')}</div>`).join('') + '</td>';
+            }));
+            h += '</tr>';
+        });
+        return h + '</tbody></table>';
+    }
+
+    function blocoFuncoes(comNomes) {
+        return '<h3 style="margin-top:12px;">Outras funções</h3><table class="func"><tbody>' + E.funcoes.map(f =>
+            `<tr><td>${esc(f.funcao)}</td><td>${esc(f.turno || '')}</td><td>${esc(f.horas)}${f.aulas ? ' aulas' : 'h'}</td><td style="min-width:260px;">${comNomes && prof(f.professor) ? esc(prof(f.professor).nome) : '______________________________'}</td></tr>`).join('') + '</tbody></table>';
+    }
+
+    function imprimir(tipo) {
+        document.getElementById('modal-imprimir').style.display = 'none';
+        const estilo = `body{font-family:Arial,sans-serif;margin:0;color:#000} h2{font-size:14px;margin:0 0 6px} h3{font-size:12px;margin:8px 0 4px}
+            table{border-collapse:collapse;width:100%} th,td{border:1px solid #000;padding:2px 3px;font-size:9px;vertical-align:top}
+            th{background:#ddd} th.curso{font-weight:400;font-size:8px} td.cz{background:#9e9e9e} .gi{border-left:2px solid #000}
+            td.cod{font-size:7px;width:28px} td.disc{width:70px;font-weight:bold} .n{font-size:8px} .v{color:#888}
+            table.func td{font-size:10px;padding:4px} thead{display:table-header-group} tr{page-break-inside:avoid}
+            .pagina{page-break-after:always} .pagina:last-child{page-break-after:auto} .rodape{font-size:8px;color:#555;margin-top:4px}
+            .ficha td,.ficha th{font-size:11px;padding:4px}`;
+        let corpo = '', pagina = 'A3 landscape';
+        const titulo = `<h2>CCM Anchieta — Mapa de Distribuição de Aulas ${esc(meta.ano)}</h2>`;
+        const turmasTodas = E.grupos.flatMap(g => g.turmas);
+        if (tipo === 'a3' || tipo === 'vazio') {
+            corpo = titulo + tabelaImpressao(turmasTodas, tipo === 'a3') + blocoFuncoes(tipo === 'a3');
+        } else if (tipo === 'a4') {
+            pagina = 'A4 landscape';
+            // folhas com até 8 turmas, na ordem dos grupos, para colar lado a lado
+            const blocos = [];
+            for (let i = 0; i < turmasTodas.length; i += 8) blocos.push(turmasTodas.slice(i, i + 8));
+            corpo = blocos.map((b, i) => `<div class="pagina">${titulo}<div class="rodape">Folha ${i + 1} de ${blocos.length} — turmas ${esc(b.map(rotT).join(', '))} · cole à ${i ? 'direita da folha ' + i : 'esquerda'}</div>${tabelaImpressao(b, true)}${i === blocos.length - 1 ? blocoFuncoes(true) : ''}</div>`).join('');
+        } else if (tipo === 'fichas') {
+            pagina = 'A4 portrait';
+            const t = N.totais(E);
+            corpo = E.professores.filter(p => p.ativo !== false && (t[p.id] || {}).jornada).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(p => {
+                const x = t[p.id];
+                const itens = [];
+                E.celulas.forEach(c => c.partes.forEach(pt => { if (pt.professor === p.id) itens.push([rotT(c.turma), disc(c.disciplina).nome, pt.rotulo || pt.aulas, pt.obs || '']); }));
+                const funcs = E.funcoes.filter(f => f.professor === p.id);
+                return `<div class="pagina ficha"><h2>CCM Anchieta — Distribuição de Aulas ${esc(meta.ano)}</h2>
+                    <p style="font-size:13px;"><b>${esc(p.nome)}</b> — ${esc(p.vinculo || '')} ${p.carga ? esc(p.carga) + 'h' : ''}</p>
+                    <table><tr><th>Turma</th><th>Disciplina</th><th>Aulas</th><th>Obs.</th></tr>${itens.map(r => '<tr>' + r.map(v => `<td>${esc(v)}</td>`).join('') + '</tr>').join('')}</table>
+                    ${funcs.length ? '<h3>Outras funções</h3><table>' + funcs.map(f => `<tr><td>${esc(f.funcao)}</td><td>${esc(f.turno || '')}</td><td>${esc(f.horas)}${f.aulas ? ' aulas' : 'h'}</td></tr>`).join('') + '</table>' : ''}
+                    <p style="font-size:12px;margin-top:10px;">Aulas: <b>${x.aulas}</b> · Hora-atividade: <b>${x.ha}</b>${x.funcoes ? ' · Funções: <b>' + x.funcoes + 'h</b>' : ''} · Jornada: <b>${x.jornada}h</b></p>
+                    <p style="font-size:12px;margin-top:40px;">Ciente: ______________________________________ &nbsp; Data: ____/____/______</p></div>`;
+            }).join('') || '<p>Nenhum professor com aulas atribuídas.</p>';
+        }
+        const w = window.open('', '_blank');
+        if (!w) return alert('O navegador bloqueou a janela de impressão. Permita pop-ups para este site.');
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Distribuição de Aulas ${esc(meta.ano)}</title><style>@page{size:${pagina};margin:8mm}${estilo}</style></head><body>${corpo}<script>setTimeout(()=>print(),400)<\/script></body></html>`);
+        w.document.close();
+    }
+</script>
+</body>
+</html>

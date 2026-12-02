@@ -94,6 +94,8 @@ var SEG_NIVEL_MINIMO = {
   'SALVAR_GRADE': 3,
   'RECURSOS_SALVAR': 4,
   'HA_SALVAR': 4,
+  'distrib_dados': 3,
+  'DISTRIB_SALVAR': 4,
   'atas_conferir': 3,
   'ATA_RESOLVER': 3,
   'ATA_IGNORAR': 3,
@@ -182,6 +184,8 @@ function doGet(e) {
     if (rota === 'visao_geral_docentes') return SEG_json_(PLAT_visaoGeral_(p.semana));
     if (rota === 'metas_plataformas') return SEG_json_(PLAT_metasRota_());
   }
+  // Mapa de distribuição de aulas (distribuicao.gs)
+  if (rota === 'distrib_dados' && typeof DIS_dados_ === 'function') return SEG_json_(DIS_dados_(p.ano));
   // Atas para conferir (atas.gs)
   if (rota === 'atas_conferir' && typeof ATA_listar_ === 'function') return SEG_json_(ATA_listar_());
   // Virada do ano letivo (virada-ano.gs)
@@ -237,6 +241,7 @@ function doPost(e) {
     if (op === 'SALVAR_GRADE' && typeof HOR_salvarGrade_ === 'function') return SEG_json_(HOR_salvarGrade_(sessao, corpo));
     if (op === 'HA_SALVAR' && typeof HOR_salvarHA_ === 'function') return SEG_json_(HOR_salvarHA_(sessao, corpo));
     if (op === 'RECURSOS_SALVAR' && typeof HOR_salvarRecursos_ === 'function') return SEG_json_(HOR_salvarRecursos_(sessao, corpo));
+    if (op === 'DISTRIB_SALVAR' && typeof DIS_salvar_ === 'function') return SEG_json_(DIS_salvar_(sessao, corpo));
     if (/^ATA_/.test(op) && typeof ATA_resolver_ === 'function') {
       if (op === 'ATA_RESOLVER') return SEG_json_(ATA_resolver_(sessao, corpo));
       if (op === 'ATA_IGNORAR') return SEG_json_(ATA_ignorar_(sessao, corpo));

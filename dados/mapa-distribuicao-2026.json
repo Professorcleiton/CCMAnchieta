@@ -1,0 +1,3460 @@
+{
+ "ano": 2026,
+ "fonte": "mapa_aulas_distribuicao2026.odt",
+ "grupos": [
+  {
+   "nome": "Ens. Fund. Manhã",
+   "curso": "4062",
+   "turmas": [
+    "6A",
+    "7A",
+    "8A",
+    "9A"
+   ]
+  },
+  {
+   "nome": "Ensino Médio – Manhã",
+   "curso": "200 (1ª, 2ª) · 51 (3ª) · 2346 IF MAT (3ºA) · 2344 IF LGG (3ºB)",
+   "turmas": [
+    "1NEM",
+    "2NEM",
+    "3ANEM",
+    "3BNEM"
+   ]
+  },
+  {
+   "nome": "Form. Docente – Manhã",
+   "curso": "2500 (1ª e 2ª) · 019 / 1625 IF (3ª)",
+   "turmas": [
+    "1FD",
+    "2FD",
+    "3FD"
+   ]
+  },
+  {
+   "nome": "Ens. Fund. – Tarde",
+   "curso": "4062",
+   "turmas": [
+    "6B",
+    "6C",
+    "7B",
+    "7C",
+    "7D",
+    "8B",
+    "8C",
+    "8D",
+    "9B",
+    "9C"
+   ]
+  }
+ ],
+ "turmas": [
+  {
+   "codigo": "6A",
+   "rotulo": "6ºA"
+  },
+  {
+   "codigo": "7A",
+   "rotulo": "7ºA"
+  },
+  {
+   "codigo": "8A",
+   "rotulo": "8ºA"
+  },
+  {
+   "codigo": "9A",
+   "rotulo": "9ºA"
+  },
+  {
+   "codigo": "1NEM",
+   "rotulo": "1ªA"
+  },
+  {
+   "codigo": "2NEM",
+   "rotulo": "2ªA"
+  },
+  {
+   "codigo": "3ANEM",
+   "rotulo": "3ªA"
+  },
+  {
+   "codigo": "3BNEM",
+   "rotulo": "3ªB"
+  },
+  {
+   "codigo": "1FD",
+   "rotulo": "1ªA"
+  },
+  {
+   "codigo": "2FD",
+   "rotulo": "2ªA"
+  },
+  {
+   "codigo": "3FD",
+   "rotulo": "3ªA"
+  },
+  {
+   "codigo": "6B",
+   "rotulo": "6ºB"
+  },
+  {
+   "codigo": "6C",
+   "rotulo": "6ºC"
+  },
+  {
+   "codigo": "7B",
+   "rotulo": "7ºB"
+  },
+  {
+   "codigo": "7C",
+   "rotulo": "7ºC"
+  },
+  {
+   "codigo": "7D",
+   "rotulo": "7ºD"
+  },
+  {
+   "codigo": "8B",
+   "rotulo": "8ºB"
+  },
+  {
+   "codigo": "8C",
+   "rotulo": "8ºC"
+  },
+  {
+   "codigo": "8D",
+   "rotulo": "8ºD"
+  },
+  {
+   "codigo": "9B",
+   "rotulo": "9ºB"
+  },
+  {
+   "codigo": "9C",
+   "rotulo": "9ºC"
+  }
+ ],
+ "disciplinas": [
+  {
+   "codigo": "704",
+   "nome": "Arte",
+   "id": "704"
+  },
+  {
+   "codigo": "780",
+   "nome": "Arte Paranaense",
+   "id": "780"
+  },
+  {
+   "codigo": "1001",
+   "nome": "Biol.",
+   "id": "1001"
+  },
+  {
+   "codigo": "303",
+   "nome": "Ciênc.",
+   "id": "303"
+  },
+  {
+   "codigo": "2419",
+   "nome": "Cid. Civ",
+   "id": "2419"
+  },
+  {
+   "codigo": "6593",
+   "nome": "EDC Pro/Rob",
+   "id": "6593"
+  },
+  {
+   "codigo": "6507",
+   "nome": "EDC Progr e IA",
+   "id": "6507"
+  },
+  {
+   "codigo": "299",
+   "nome": "Educ. Finan.",
+   "id": "299"
+  },
+  {
+   "codigo": "601",
+   "nome": "Educ. Física",
+   "id": "601"
+  },
+  {
+   "codigo": "7502",
+   "nome": "Ens. Rel.",
+   "id": "7502"
+  },
+  {
+   "codigo": "2201",
+   "nome": "Filos.",
+   "id": "2201"
+  },
+  {
+   "codigo": "6551",
+   "nome": "Filos. Ana.Tex.",
+   "id": "6551"
+  },
+  {
+   "codigo": "901",
+   "nome": "Físic.",
+   "id": "901"
+  },
+  {
+   "codigo": "401",
+   "nome": "Geog.",
+   "id": "401"
+  },
+  {
+   "codigo": "403",
+   "nome": "Geo Parana",
+   "id": "403"
+  },
+  {
+   "codigo": "501",
+   "nome": "Hist.",
+   "id": "501"
+  },
+  {
+   "codigo": "508",
+   "nome": "Hist Paran",
+   "id": "508"
+  },
+  {
+   "codigo": "106",
+   "nome": "L.Port",
+   "id": "106"
+  },
+  {
+   "codigo": "1107 1347",
+   "nome": "L. Ingl.",
+   "id": "1107 1347"
+  },
+  {
+   "codigo": "6572",
+   "nome": "Literat Prod Texto",
+   "id": "6572"
+  },
+  {
+   "codigo": "201",
+   "nome": "Mat.",
+   "id": "201"
+  },
+  {
+   "codigo": "6508",
+   "nome": "Mat. Basica",
+   "id": "6508"
+  },
+  {
+   "codigo": "594",
+   "nome": "Projeto Vida",
+   "id": "594"
+  },
+  {
+   "codigo": "801",
+   "nome": "Quím.",
+   "id": "801"
+  },
+  {
+   "codigo": "6210",
+   "nome": "Leitura RecPort",
+   "id": "6210"
+  },
+  {
+   "codigo": "6211",
+   "nome": "Recom Mat",
+   "id": "6211"
+  },
+  {
+   "codigo": "367",
+   "nome": "Redac. Leitura",
+   "id": "367"
+  },
+  {
+   "codigo": "2301",
+   "nome": "Sociol.",
+   "id": "2301"
+  },
+  {
+   "codigo": "6552",
+   "nome": "Sociol Gov Cidad",
+   "id": "6552"
+  },
+  {
+   "codigo": "5216",
+   "nome": "Desen Human Soc",
+   "id": "5216"
+  },
+  {
+   "codigo": "5215",
+   "nome": "MALE",
+   "id": "5215"
+  },
+  {
+   "codigo": "5303",
+   "nome": "Educ Inclus",
+   "id": "5303"
+  },
+  {
+   "codigo": "8137",
+   "nome": "LIBRAS",
+   "id": "8137"
+  },
+  {
+   "codigo": "1642",
+   "nome": "MEA",
+   "id": "1642"
+  },
+  {
+   "codigo": "1640",
+   "nome": "MEC",
+   "id": "1640"
+  },
+  {
+   "codigo": "5213",
+   "nome": "MCNat",
+   "id": "5213"
+  },
+  {
+   "codigo": "1641",
+   "nome": "MEEF",
+   "id": "1641"
+  },
+  {
+   "codigo": "4774",
+   "nome": "MEGH",
+   "id": "4774"
+  },
+  {
+   "codigo": "1637",
+   "nome": "MEM",
+   "id": "1637"
+  },
+  {
+   "codigo": "1389",
+   "nome": "MELP",
+   "id": "1389"
+  },
+  {
+   "codigo": "5212",
+   "nome": "MLGG",
+   "id": "5212"
+  },
+  {
+   "codigo": "1803",
+   "nome": "OTP",
+   "id": "1803"
+  },
+  {
+   "codigo": "1669",
+   "nome": "PRATIC FORM",
+   "id": "1669"
+  },
+  {
+   "codigo": "1231",
+   "nome": "Psicom",
+   "id": "1231"
+  },
+  {
+   "codigo": "4775",
+   "nome": "Tec EMA",
+   "id": "4775"
+  },
+  {
+   "codigo": "1726",
+   "nome": "Trab Pedag Ed Inf",
+   "id": "1726"
+  },
+  {
+   "codigo": "1002 IF",
+   "nome": "Biol. II",
+   "id": "1002 IF"
+  },
+  {
+   "codigo": "903 IF",
+   "nome": "Física II",
+   "id": "903 IF"
+  },
+  {
+   "codigo": "3444 IF",
+   "nome": "Física III",
+   "id": "3444 IF"
+  },
+  {
+   "codigo": "215 IF",
+   "nome": "Mat. II",
+   "id": "215 IF"
+  },
+  {
+   "codigo": "1194 IF",
+   "nome": "Quím. I",
+   "id": "1194 IF"
+  },
+  {
+   "codigo": "732 IF",
+   "nome": "Arte II",
+   "id": "732 IF"
+  },
+  {
+   "codigo": "2385 IF",
+   "nome": "Geog I",
+   "id": "2385 IF"
+  },
+  {
+   "codigo": "2384 IF",
+   "nome": "Hist I",
+   "id": "2384 IF"
+  },
+  {
+   "codigo": "1392",
+   "nome": "L. Ing I",
+   "id": "1392"
+  },
+  {
+   "codigo": "2390 IF",
+   "nome": "Socio I",
+   "id": "2390 IF"
+  },
+  {
+   "id": "AGRO1",
+   "codigo": "",
+   "nome": "Administração e Economia Rural"
+  },
+  {
+   "id": "AGRO2",
+   "codigo": "",
+   "nome": "Legis. Agrária e Ambiental"
+  },
+  {
+   "id": "AGRO3",
+   "codigo": "",
+   "nome": "Práticas Sustentáveis"
+  },
+  {
+   "id": "AGRO4",
+   "codigo": "",
+   "nome": "Marketing e Mercado Agrícola"
+  },
+  {
+   "id": "AGRO5",
+   "codigo": "",
+   "nome": "Líder., Organ. e Gest. de Pessoas"
+  },
+  {
+   "id": "AGRO6",
+   "codigo": "",
+   "nome": "Cadeias Produtivas"
+  },
+  {
+   "id": "AGRO7",
+   "codigo": "",
+   "nome": "Tecnologias Emergentes"
+  }
+ ],
+ "celulas": [
+  {
+   "disciplina": "704",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "704",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "780",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "1001",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1001",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "303",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2419",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6593",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6507",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6507",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "1np",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "299",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "601",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "7502",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "7502",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "7502",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "7502",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "7502",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "7502",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "7502",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "2201",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "2201",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6551",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "901",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "901",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "901",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "901",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "901",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "401",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "403",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "501",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "508",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "106",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1107 1347",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6572",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "4",
+     "aulas": 4
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "201",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "6508",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "3",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "6508",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "594",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "594",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "594",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "1np",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "801",
+   "turma": "1NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "801",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6210",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6210",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6210",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6210",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6210",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6210",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6210",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6210",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6211",
+   "turma": "6A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6211",
+   "turma": "9A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6211",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6211",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6211",
+   "turma": "6B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6211",
+   "turma": "6C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6211",
+   "turma": "9B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6211",
+   "turma": "9C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    },
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "367",
+   "turma": "7A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "367",
+   "turma": "8A",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "367",
+   "turma": "7B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "367",
+   "turma": "7C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "367",
+   "turma": "7D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "367",
+   "turma": "8B",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "367",
+   "turma": "8C",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "367",
+   "turma": "8D",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "2301",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "2301",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "6552",
+   "turma": "2NEM",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "5216",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "5216",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "1p",
+     "aulas": 1,
+     "obs": "manhã"
+    },
+    {
+     "rotulo": "1p",
+     "aulas": 1,
+     "obs": "tarde"
+    }
+   ]
+  },
+  {
+   "disciplina": "5215",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "5303",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2p",
+     "aulas": 2
+    },
+    {
+     "rotulo": "1p",
+     "aulas": 1,
+     "obs": "tarde"
+    }
+   ]
+  },
+  {
+   "disciplina": "8137",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "8137",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1642",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1640",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "5213",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1641",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "4774",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2p 1np",
+     "aulas": 3
+    }
+   ]
+  },
+  {
+   "disciplina": "1637",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1389",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "5212",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1803",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1803",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "1",
+     "aulas": 1
+    }
+   ]
+  },
+  {
+   "disciplina": "1669",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    },
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "1669",
+   "turma": "2FD",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    },
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ]
+  },
+  {
+   "disciplina": "1669",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "5p 3np",
+     "aulas": 8
+    },
+    {
+     "rotulo": "5p 3np",
+     "aulas": 8
+    }
+   ]
+  },
+  {
+   "disciplina": "1231",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "4775",
+   "turma": "3FD",
+   "partes": [
+    {
+     "rotulo": "1p 1np",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1726",
+   "turma": "1FD",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1002 IF",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "903 IF",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "3444 IF",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "215 IF",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1194 IF",
+   "turma": "3ANEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "732 IF",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "2385 IF",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "2384 IF",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "1392",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  },
+  {
+   "disciplina": "2390 IF",
+   "turma": "3BNEM",
+   "partes": [
+    {
+     "rotulo": "2",
+     "aulas": 2
+    }
+   ]
+  }
+ ],
+ "funcoes": [
+  {
+   "funcao": "Pedagogo(a)",
+   "turno": "Manhã",
+   "horas": 0
+  },
+  {
+   "funcao": "Pedagogo(a)",
+   "turno": "Tarde",
+   "horas": 0
+  },
+  {
+   "funcao": "Coord. de Curso FD",
+   "turno": "Manhã",
+   "horas": 15
+  },
+  {
+   "funcao": "Coord. de Estágio FD",
+   "turno": "Tarde",
+   "horas": 15
+  },
+  {
+   "funcao": "Coord. de Curso AGRO",
+   "turno": "Manhã",
+   "horas": 5
+  },
+  {
+   "funcao": "PAEE",
+   "turno": "Manhã",
+   "horas": 25
+  },
+  {
+   "funcao": "PAEE",
+   "turno": "Tarde",
+   "horas": 25
+  },
+  {
+   "funcao": "Sala de Recursos",
+   "turno": "Tarde",
+   "horas": 15
+  },
+  {
+   "funcao": "(3025) Robótica EF – 3 turmas",
+   "turno": "Manhã",
+   "horas": 6,
+   "aulas": true
+  },
+  {
+   "funcao": "(3025) Robótica EF – 3 turmas",
+   "turno": "Tarde",
+   "horas": 6,
+   "aulas": true
+  }
+ ],
+ "agro1Base": [
+  "106",
+  "201",
+  "401",
+  "601",
+  "801",
+  "1001",
+  "704",
+  "1107 1347",
+  "2419",
+  "6507"
+ ],
+ "agro1Proprias": [
+  "AGRO1",
+  "AGRO2",
+  "AGRO3",
+  "AGRO4",
+  "AGRO5",
+  "AGRO6",
+  "AGRO7"
+ ]
+}

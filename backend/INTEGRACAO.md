@@ -22,6 +22,7 @@ Tempo estimado: 15 minutos. A camada foi testada junto com o `Código.gs` atual 
 7. E outro: nome `virada-ano`, conteúdo de `backend/virada-ano.gs` (Virada do Ano Letivo).
 8. E outro: nome `plataformas`, conteúdo de `backend/plataformas.gs` (Importar do BI e Painel do Professor).
 9. E outro: nome `atas`, conteúdo de `backend/atas.gs` (leitura das atas e fila de conferência).
+10. E outro: nome `distribuicao`, conteúdo de `backend/distribuicao.gs` (Mapa de Distribuição de Aulas).
 
 A configuração já vem ajustada para a sua planilha: abas `Usuários` (senha na coluna E), `Responsaveis` (senha na coluna C, push na F), `Alunos` e `Sessoes`.
 
@@ -131,6 +132,16 @@ Faça a virada depois do último conselho de classe. A partir dela, os contadore
 1. Depois de implantar, no editor do Apps Script escolha **`ATA_instalarVerificacao`** e clique em **Executar**. Isso troca o gatilho antigo (`verificarNovasAtas`) pelo novo, que lê o texto do Google Docs. Na primeira vez o Google pede autorização para ler documentos.
 2. No SIGA → **Atas para conferir** → **🔄 Revisar pasta do Drive**: relê as atas que o sistema antigo descartou (até 60 por clique).
 3. Na aba **Atas antigas com nome fora do cadastro**, corrija as atas que estão gravadas com nome errado.
+
+## Passo 4f: Mapa de Distribuição de Aulas (distribuicao.gs)
+
+SIGA → **Distribuição de Aulas**. Nível 3 vê; nível 4 (Direção) edita.
+
+1. Escolha o ano (2027) e clique em **Criar a partir do mapa de 2026**. As aulas vêm do mapa em papel de 2026 (`dados/mapa-distribuicao-2026.json`). As turmas vêm da Virada do Ano, quando já salvas; senão, são as de 2026 mais a 1ª e a 2ª AGRO.
+2. No **Quadro de professores**, marque QPM/PSS e a carga, desmarque quem sai e inclua quem chega.
+3. Clique nas células (ou na linha ou coluna, ou em **Selecionar várias**) e escolha o professor. A lateral mostra aulas + hora-atividade + funções de cada um, com o limite de 40h.
+4. O mapa é salvo sozinho (aba `Distribuicao`). A aba `Distribuicao_2027` mostra tudo de forma legível.
+5. **Imprimir**: A3 inteiro, folhas A4 para colar lado a lado, ou a ficha de cada professor.
 
 ## Passo 5: fechar a planilha ao público
 
