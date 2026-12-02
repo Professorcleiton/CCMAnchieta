@@ -35,7 +35,8 @@
         return codigo;
     }
 
-    const NOME_CURSO = { EF: 'Ens. Fund.', NEM: 'Ensino Médio', FD: 'Form. Docente', AGRO: 'Téc. Agronegócio' };
+    // A partir de 2027 o Ensino Médio regular é todo IF LGG (o IF MAT terminou em 2026)
+    const NOME_CURSO = { EF: 'Ens. Fund.', NEM: 'Ensino Médio IF LGG', FD: 'Form. Docente', AGRO: 'Téc. Agronegócio' };
     const ORDEM_GRUPO = ['EF|Manhã', 'NEM|Manhã', 'FD|Manhã', 'FD|Integral', 'AGRO|Manhã', 'EF|Tarde', 'NEM|Tarde', 'FD|Tarde', 'AGRO|Tarde'];
 
     /**
@@ -74,7 +75,8 @@
             g.turmas.sort((x, y) => ordemSerie(x).localeCompare(ordemSerie(y)));
             const fechados = base.turmas.filter(t => t.cursoEncerrado).map(t => t.cursoEncerrado);
             g.curso = [...new Set(g.turmas.map(t => cursoBase[t]).filter(Boolean))].join(' · ')
-                .split(' · ').filter(x => !fechados.some(f => x.includes(f))).join(' · ');
+                .split(' · ').filter(x => !fechados.some(f => x.includes(f))).join(' · ')
+                .replace('IF LGG (3ºB)', 'IF LGG (3ª)');   // em 2027 o 3º do médio é um só, IF LGG
             delete g.chave;
         });
 

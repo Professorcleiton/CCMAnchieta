@@ -19,7 +19,12 @@ const usuarios = [{ email: 'ana@x', nome: 'Ana', setor: 'professores', disciplin
 let e = N.montarAno(base, [], usuarios);
 assert.strictEqual(e.turmas.length, 22, '3ºA IF MAT encerrada: sai do mapa novo');
 assert(!e.turmas.some(t => t.codigo === '3ANEM'));
-assert(!e.grupos.find(g => g.nome.startsWith('Ensino Médio')).curso.includes('2346'), 'sem o curso IF MAT no cabeçalho');
+const em = e.grupos.find(g => g.nome.startsWith('Ensino Médio'));
+assert.strictEqual(em.nome, 'Ensino Médio IF LGG – Manhã');
+assert(!em.curso.includes('2346') && em.curso.includes('2344 IF LGG (3ª)'), 'cabeçalho: só IF LGG');
+assert.deepStrictEqual(em.turmas, ['1NEM', '2NEM', '3BNEM'], 'EM 2027: 1ª, 2ª e 3ª IF LGG');
+assert.deepStrictEqual(e.grupos.find(g => g.nome.startsWith('Form.')).turmas, ['1FD', '2FD', '3FD']);
+assert.deepStrictEqual(e.grupos.find(g => g.nome.startsWith('Téc.')).turmas, ['1AGRO', '2AGRO'], 'AGRO 1ª e 2ª (3ª só em 2028)');
 assert(e.grupos.some(g => g.nome === 'Téc. Agronegócio – Manhã' && g.turmas.join() === '1AGRO,2AGRO'));
 assert.strictEqual(e.celulas.filter(c => c.turma === '1AGRO').length, 17, '10 da base + 7 próprias do curso, para preencher');
 assert(e.celulas.filter(c => c.turma === '1AGRO').every(c => c.preencher && c.partes[0].aulas === 0));
@@ -36,6 +41,9 @@ assert.strictEqual(e.turmas.find(t => t.codigo === '9D').rotulo, '9ºD');
 const soma = (est, t) => est.celulas.filter(c => c.turma === t).reduce((s, c) => s + c.partes.reduce((x, p) => x + p.aulas, 0), 0);
 assert.strictEqual(soma(e, '9D'), somaTurma('9A'), '9D copia o 9º ano');
 assert.strictEqual(soma(e, '2AGRO'), 0, '2ª AGRO começa vazia');
+
+// turmas da Virada com código 3NEM (sem letra): copia o IF LGG
+{ const v = N.montarAno(base, [{ codigo: '3NEM', turno: 'Manhã' }], []); assert.strictEqual(v.celulas.filter(c => c.turma === '3NEM').map(c => c.disciplina).sort().join(), base.celulas.filter(c => c.turma === '3BNEM').map(c => c.disciplina).sort().join()); assert.strictEqual(v.turmas[0].rotulo, '3ªA'); }
 
 // totais: aulas + H.A. + funções; limite de 40h
 e.professores.push({ id: 'p2', nome: 'Bia', vinculo: 'PSS', carga: '', disciplinas: '' });
