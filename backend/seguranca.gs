@@ -135,7 +135,7 @@ var SEG_PERMITIDO_RESPONSAVEL = {
 var SEG_CHAVES_RESPONSAVEL = ['apontamentos', 'documentos', 'ocorrencias', 'atas'];
 
 // Abas que podem ser lidas por ?aba=tabela&nome=...
-var SEG_TABELAS_LIBERADAS = { 'Alunos': 1, 'Pre_Conselho': 1 };
+var SEG_TABELAS_LIBERADAS = { 'Alunos': 1, 'Pre_Conselho': 1, 'Apontamentos_Prontos': 1 };
 
 // Leituras registradas na auditoria (todas as escritas já são registradas)
 var SEG_AUDITAR_GET = ['usuarios', 'todos_os_dados', 'tabela', 'responsaveis_cadastros', 'fatos_aluno'];

@@ -1,0 +1,55 @@
+{
+ "fonte": "Análise dos 1.282 apontamentos de 2026 (531 textos diferentes). Pode ser substituída pela aba Apontamentos_Prontos da planilha.",
+ "aviso": "Não cite nomes de outros alunos: os responsáveis veem o texto do apontamento.",
+ "setores": {
+  "meivs": [
+   { "grupo": "⏰ Horário", "texto": "Não cumpriu as regras do CCM quanto ao horário: chegou atrasado(a)." },
+   { "grupo": "⏰ Horário", "texto": "Retornou atrasado(a) à sala após o intervalo." },
+   { "grupo": "⏰ Horário", "texto": "Retornou atrasado(a) à sala após a aula de Educação Física." },
+   { "grupo": "⏰ Horário", "texto": "Retornou atrasado(a) à sala após a aula no laboratório." },
+   { "grupo": "🎖️ Conduta", "texto": "Foi advertido(a) e orientado(a) quanto ao comportamento durante a formatura." },
+   { "grupo": "🎖️ Conduta", "texto": "Estava fora da sala de aula sem autorização." },
+   { "grupo": "🎖️ Conduta", "texto": "Não atendeu ao chamado do monitor." },
+   { "grupo": "🎖️ Conduta", "texto": "Uso de celular em ambiente escolar sem autorização." },
+   { "grupo": "🎖️ Conduta", "texto": "Brincadeira inadequada em sala (arremesso de objetos), atrapalhando a aula." },
+   { "grupo": "👕 Uniforme", "texto": "Sem uniforme ou com uniforme incompleto." },
+   { "grupo": "⭐ Positivo", "texto": "Destaque positivo na formatura: postura e apresentação exemplares." }
+  ],
+  "direcao": [
+   { "grupo": "📝 Atividades", "texto": "Não realizou as atividades propostas durante a aula." },
+   { "grupo": "📝 Atividades", "texto": "Não copiou nem registrou o conteúdo no caderno." },
+   { "grupo": "📝 Atividades", "texto": "Baixa realização das atividades nas plataformas obrigatórias." },
+   { "grupo": "📝 Atividades", "texto": "Não trouxe o material ou livro solicitado." },
+   { "grupo": "💬 Comportamento", "texto": "Conversa excessiva, atrapalhando o andamento da aula." },
+   { "grupo": "💬 Comportamento", "texto": "Uso de celular ou fone, ou acesso a jogos e sites não autorizados." },
+   { "grupo": "💬 Comportamento", "texto": "Desrespeito ao(à) professor(a) ou aos colegas." },
+   { "grupo": "💬 Comportamento", "texto": "Dormindo durante a aula." },
+   { "grupo": "💬 Comportamento", "texto": "Não respeitou o mapa de sala." },
+   { "grupo": "🚪 Presença", "texto": "Saiu da sala sem autorização." },
+   { "grupo": "🚪 Presença", "texto": "Não compareceu à aula, estando na escola." },
+   { "grupo": "🚪 Presença", "texto": "Entrou atrasado(a) após o intervalo." },
+   { "grupo": "🚪 Presença", "texto": "Entrou atrasado(a) após a aula de Educação Física." },
+   { "grupo": "🚪 Presença", "texto": "Entrou atrasado(a) após a aula no laboratório." },
+   { "grupo": "⭐ Positivo", "texto": "Destaque positivo: participou ativamente e com empenho da aula." },
+   { "grupo": "⭐ Positivo", "texto": "Colaborou com os colegas e com o(a) professor(a) durante a aula." },
+   { "grupo": "⭐ Positivo", "texto": "Apresentou melhora no comportamento e na realização das atividades." },
+   { "grupo": "🏫 Formação de Docentes", "texto": "Não entregou o plano de aula da regência/estágio no prazo.", "so": "FD" }
+  ],
+  "pedagogico": [
+   { "grupo": "🧑‍🏫 Atendimento", "texto": "Atendido(a) pela equipe pedagógica e orientado(a) quanto ao comportamento e às responsabilidades escolares." },
+   { "grupo": "🧑‍🏫 Atendimento", "texto": "Responsáveis convocados para conversa com a equipe pedagógica." },
+   { "grupo": "🧑‍🏫 Atendimento", "texto": "Encaminhado(a) à direção." }
+  ],
+  "adm": [
+   { "grupo": "⏰ Horário", "texto": "Não cumpriu as regras do CCM quanto ao horário: chegou atrasado(a)." },
+   { "grupo": "👕 Uniforme", "texto": "Sem uniforme ou com uniforme incompleto." }
+  ]
+ },
+ "complementos": [
+  { "texto": "Reincidente.", "rotulo": "🔁 Reincidente" },
+  { "texto": "Orientado(a) no momento.", "rotulo": "🗣️ Orientado(a)" },
+  { "texto": "Os responsáveis serão comunicados.", "rotulo": "👪 Comunicar responsáveis" },
+  { "texto": "Encaminhado(a) à equipe pedagógica.", "rotulo": "🧑‍🏫 Encaminhado(a) à pedagogia" }
+ ],
+ "pedagogicoUsaListaDe": "direcao"
+}
