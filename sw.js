@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v34'; // v34: Modo Distribuição e Central de Distribuição
+const CACHE_NAME = 'siga-cache-v35'; // v35: seletor de disciplinas
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
