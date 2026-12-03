@@ -81,6 +81,29 @@
         <p id="push-status" style="font-size: 12px; color: #666; margin-top: 10px;"></p>
     </div>
 
+    <!-- Avisos pelo WhatsApp (aceite do responsável) -->
+    <div id="wpp-container" style="display:none;background:#ecfdf5;border-left:5px solid #16a34a;padding:15px;border-radius:10px;margin-bottom:20px;box-shadow:0 2px 5px rgba(0,0,0,0.1);">
+        <h3 style="color:#15803d;margin-top:0;">📲 Avisos pelo WhatsApp</h3>
+        <div id="wpp-ativo" style="display:none;font-size:14px;color:#334155;">
+            ✅ Você recebe avisos no WhatsApp <b id="wpp-numero"></b> quando houver um novo registro escolar.
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" onclick="wppEditar()" style="padding:8px 14px;border:none;border-radius:5px;background:#e2e8f0;font-weight:bold;cursor:pointer;">Trocar número</button>
+                <button type="button" onclick="wppSalvar(false)" style="padding:8px 14px;border:none;border-radius:5px;background:#fee2e2;color:#b91c1c;font-weight:bold;cursor:pointer;">Não quero mais receber</button>
+            </div>
+        </div>
+        <div id="wpp-form" style="display:none;font-size:14px;color:#334155;">
+            <p style="margin:0 0 10px;">Receba um aviso no WhatsApp quando seu filho tiver um novo registro escolar. Por segurança, <b>a mensagem não traz o conteúdo</b>: os detalhes continuam só aqui no painel.</p>
+            <label style="display:block;font-weight:bold;margin-bottom:4px;" for="wpp-celular">Celular com DDD</label>
+            <input id="wpp-celular" type="tel" inputmode="tel" placeholder="(44) 99999-8888" style="width:100%;max-width:260px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:16px;">
+            <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="wpp-aceite" style="margin-top:3px;">
+                <span>Aceito receber pelo WhatsApp avisos do CCM Anchieta sobre novos registros escolares do(s) meu(s) filho(s). Posso cancelar quando quiser.</span>
+            </label>
+            <button type="button" id="wpp-btn" onclick="wppSalvar(true)" style="padding:12px 20px;background:#16a34a;color:#fff;border:none;border-radius:5px;font-weight:bold;cursor:pointer;">Quero receber</button>
+            <p id="wpp-status" style="font-size:12px;color:#b91c1c;margin-top:8px;"></p>
+        </div>
+    </div>
+
     <!-- Alerta de Atualização Cadastral -->
     <div id="alerta-atualizacao" style="display: none; background: #fff3cd; border-left: 5px solid #f59e0b; padding: 15px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
         <h3 style="color: #b45309; margin-top: 0;">⚠️ Atualização Cadastral Pendente</h3>
@@ -155,6 +178,7 @@ window.addEventListener('DOMContentLoaded', function() {
     carregarDocumentosAluno();
     verificarAtualizacaoCadastral();
     verificarSuportePush();
+    wppCarregar();
     carregarComunicadosEmitidos(dadosResponsavel.alunos);  // ← CORRIGIDO!
     carregarProvas();
 });
@@ -424,6 +448,50 @@ window.addEventListener('DOMContentLoaded', function() {
         // PUSH NOTIFICATIONS
         // =============================================
         
+        // =============================================
+        // AVISOS PELO WHATSAPP
+        // =============================================
+        function wppFormatar(c) {
+            var d = String(c || '').replace(/\D/g, '').replace(/^55/, '');
+            return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d;
+        }
+        async function wppCarregar() {
+            try {
+                var r = await (await fetch(APPS_SCRIPT_URL + '?aba=wpp_meu')).json();
+                if (!r || r.status !== 'success') return;           // whatsapp.gs ainda não instalado
+                document.getElementById('wpp-container').style.display = 'block';
+                document.getElementById('wpp-celular').value = wppFormatar(r.celular || r.sugerido);
+                wppMostrar(r.aceite, r.celular);
+            } catch (e) { }
+        }
+        function wppMostrar(aceite, celular) {
+            document.getElementById('wpp-ativo').style.display = aceite ? 'block' : 'none';
+            document.getElementById('wpp-form').style.display = aceite ? 'none' : 'block';
+            document.getElementById('wpp-numero').innerText = wppFormatar(celular);
+            document.getElementById('wpp-aceite').checked = false;
+        }
+        function wppEditar() {
+            document.getElementById('wpp-ativo').style.display = 'none';
+            document.getElementById('wpp-form').style.display = 'block';
+        }
+        async function wppSalvar(aceite) {
+            var status = document.getElementById('wpp-status');
+            status.innerText = '';
+            var celular = document.getElementById('wpp-celular').value;
+            if (aceite) {
+                if (String(celular).replace(/\D/g, '').length < 10) { status.innerText = 'Informe o celular com DDD.'; return; }
+                if (!document.getElementById('wpp-aceite').checked) { status.innerText = 'Marque a caixa de aceite para continuar.'; return; }
+            } else if (!confirm('Parar de receber os avisos pelo WhatsApp?')) return;
+            var btn = document.getElementById('wpp-btn');
+            btn.disabled = true;
+            try {
+                var r = await (await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ operacao: 'WPP_SALVAR', celular: celular, aceite: aceite }) })).json();
+                if (r.status !== 'success') throw new Error(r.message || 'Não foi possível salvar.');
+                wppMostrar(r.aceite, r.celular);
+            } catch (e) { status.innerText = '❌ ' + e.message; wppEditar(); }
+            btn.disabled = false;
+        }
+
         function verificarSuportePush() {
             // Mostra o convite se não houver inscrição válida (inclui as feitas com a chave antiga)
             pushAtivoSIGA().then(function(ativo) {

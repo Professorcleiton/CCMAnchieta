@@ -52,6 +52,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','plataformas.
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','atas.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','distribuicao.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','contraturno.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','whatsapp.gs'),'utf8'),ctx);
 const G=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
 const P=b=>{const o=ctx.doPost({parameter:{},postData:{contents:JSON.stringify(b)}}).getContent();try{return JSON.parse(o)}catch(e){return o}};
 // --- acesso anônimo bloqueado
@@ -636,5 +637,30 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   AV=P({operacao:'CTR_AVANCAR',token:tdir,de:2026,para:2028,destinos:{'ROB-4B-T|EM':'ROB-EM1B-M'}});
   assert(S.Alunos_Contraturno.rows.some(r=>r[0]===2028&&r[1]==='ROB-EM1B-M'&&r[4]==='CAIO 9A'));
   console.log('✔ turmas de robótica do contraturno');
+}
+// ---------------- Avisos pelo WhatsApp (whatsapp.gs)
+{
+  assert.strictEqual(ctx.WPP_celular_('(44) 99999-8888'),'5544999998888');
+  assert.strictEqual(ctx.WPP_celular_('+55 44 9 9999 8888'),'5544999998888');
+  assert.strictEqual(ctx.WPP_celular_('(44) 3622-1234'),'','fixo não recebe WhatsApp');
+  assert.strictEqual(ctx.WPP_celular_('123'),'');
+  let W=G({aba:'wpp_meu',token:tpai});
+  assert.strictEqual(W.status,'success'); assert.strictEqual(W.aceite,false);
+  assert.strictEqual(P({operacao:'WPP_SALVAR',token:tpai,celular:'123',aceite:true}).status,'error');
+  assert.strictEqual(P({operacao:'WPP_SALVAR',token:tdir,celular:'44999998888',aceite:true}).status,'forbidden','servidor não aceita por outro');
+  W=P({operacao:'WPP_SALVAR',token:tpai,celular:'(44) 99999-8888',aceite:true});
+  assert.strictEqual(W.status,'success'); assert.strictEqual(W.celular,'5544999998888');
+  assert.strictEqual(G({aba:'wpp_meu',token:tpai}).aceite,true);
+  // quem faz o apontamento vê o contato só com aceite e vínculo aprovado
+  let C=G({aba:'wpp_contatos',alunos:'JOÃO DA SILVA,MARIA SOUZA',token:tAna});
+  assert.strictEqual(C.status,'success'); assert.strictEqual(C.contatos.length,1);
+  assert.strictEqual(C.contatos[0].celular,'5544999998888'); assert.strictEqual(C.contatos[0].aluno,'JOÃO DA SILVA');
+  assert(!/@/.test(JSON.stringify(C)),'não devolve e-mail do responsável');
+  assert.strictEqual(G({aba:'wpp_contatos',alunos:'JOÃO DA SILVA',token:tpai}).status,'forbidden','responsável não lista contatos');
+  // cancelar
+  P({operacao:'WPP_SALVAR',token:tpai,celular:'',aceite:false});
+  assert.strictEqual(G({aba:'wpp_contatos',alunos:'JOÃO DA SILVA',token:tAna}).contatos.length,0);
+  assert.strictEqual(S.WhatsApp_Avisos.rows.length,2,'uma linha por responsável');
+  console.log('✔ avisos pelo WhatsApp');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');

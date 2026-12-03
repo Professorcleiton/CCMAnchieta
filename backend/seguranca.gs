@@ -130,8 +130,8 @@ var SEG_ROTAS_PROPRIO_EMAIL = ['avaliacoes_disciplinas_professor', 'avaliacoes_r
 
 // O que um RESPONSÁVEL logado pode chamar (todo o resto é negado)
 var SEG_PERMITIDO_RESPONSAVEL = {
-  GET: ['todos_os_dados', 'listar_documentos_aluno', 'fatos_emitidos', 'horarios', 'alunos', 'provas_filhos', 'contraturno_filhos'],
-  POST: ['salvar_token_push', 'verificar_atualizacao', 'listar_documentos_aluno', 'upload_documento', 'LOGOUT']
+  GET: ['todos_os_dados', 'listar_documentos_aluno', 'fatos_emitidos', 'horarios', 'alunos', 'provas_filhos', 'contraturno_filhos', 'wpp_meu'],
+  POST: ['salvar_token_push', 'verificar_atualizacao', 'listar_documentos_aluno', 'upload_documento', 'LOGOUT', 'WPP_SALVAR']
 };
 
 // Listas de todos_os_dados que um responsável recebe (já filtradas pelo filho).
@@ -179,6 +179,9 @@ function doGet(e) {
   // Turmas de robótica do contraturno (contraturno.gs)
   if (rota === 'contraturno_filhos') return SEG_json_(typeof CTR_filhos_ === 'function' ? CTR_filhos_(sessao) : { status: 'success', turmas: [] });
   if (rota === 'contraturno' && sessao.tipo === 'servidor') return SEG_json_(typeof CTR_dados_ === 'function' ? CTR_dados_(p.ano) : { status: 'success', turmas: [] });
+  // Avisos pelo WhatsApp (whatsapp.gs)
+  if (rota === 'wpp_meu' && sessao.tipo === 'responsavel' && typeof WPP_meu_ === 'function') return SEG_json_(WPP_meu_(sessao));
+  if (rota === 'wpp_contatos' && sessao.tipo === 'servidor' && typeof WPP_contatos_ === 'function') return SEG_json_(WPP_contatos_(p.alunos || p.aluno));
   if (rota === 'responsaveis_cadastros') return SEG_json_(SEG_listarVinculos_());
   if (rota === 'noticias_gestao') return SEG_json_(NOT_listarTodas_());
   if (rota === 'frequencia_gestao') return SEG_json_(FREQ_gestao_());
@@ -239,6 +242,7 @@ function doPost(e) {
     }
     e.postData.contents = JSON.stringify(corpo); // o doPostOriginal lê daqui
 
+    if (op === 'WPP_SALVAR') return SEG_json_(sessao.tipo === 'responsavel' && typeof WPP_salvar_ === 'function' ? WPP_salvar_(sessao, corpo) : { status: 'forbidden', message: 'Só o responsável altera o próprio aceite.' });
     if (op === 'FREQ_SALVAR') { SEG_auditar_(sessao, op, (corpo.itens || []).length + ' turmas'); return SEG_json_(FREQ_salvar_(sessao, corpo)); }
     if (op === 'FREQ_FECHAR_SEMANA') return SEG_json_(FREQ_fecharSemana_(sessao.email, corpo.semana));
     if (op === 'FREQ_HISTORICO_SALVAR') return SEG_json_(FREQ_salvarHistorico_(sessao, corpo));

@@ -1732,3 +1732,9 @@ select#select-alunos {
 .apr-salvar:disabled { opacity: .6; cursor: wait; }
 .dark-mode .apr-janela, .dark-mode .apr-chip { background: #1e293b; color: #e2e8f0; }
 .dark-mode .apr-chip.on { background: #14532d; }
+
+/* Aviso pelo WhatsApp depois de salvar o apontamento */
+.apr-whats { padding: 16px; overflow-y: auto; }
+.apr-wpp-linha { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+.apr-wpp-btn { background: #16a34a; color: #fff !important; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; white-space: nowrap; }
+.apr-wpp-btn.feito { background: #94a3b8; }
