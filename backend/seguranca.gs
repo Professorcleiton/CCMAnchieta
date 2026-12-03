@@ -99,6 +99,8 @@ var SEG_NIVEL_MINIMO = {
   'CTR_EXCLUIR': 4,
   'CTR_PROFESSOR': 4,
   'AGE_RESERVAR': 1,
+  'MDI_INICIAR': 4,
+  'MDI_ENCERRAR': 4,
   'AGE_CANCELAR': 1,
   'CTR_AVANCAR': 4,
   'DISTRIB_SALVAR': 4,
@@ -162,8 +164,17 @@ function doGet(e) {
   if (rota === 'frequenciometro' && typeof FREQ_dadosPublicos_ === 'function') return SEG_json_(FREQ_dadosPublicos_());
   if (rota === 'frequenciometro_alunos' && typeof FREQ_dadosAlunos_ === 'function') return SEG_json_(FREQ_dadosAlunos_(p.chave));
 
+  // Modo Distribuição (modo-distribuicao.gs): só se está ativo e a previsão
+  if (rota === 'modo_distribuicao' && typeof MDI_status_ === 'function') return SEG_json_(MDI_status_());
+
   var sessao = SEG_validarSessao_(p.token);
   if (!sessao) return SEG_json_({ status: 'unauthorized', message: 'Sessão expirada. Entre novamente.' });
+
+  // Modo Distribuição ativo: servidor abaixo do nível 4 só vê os horários publicados; pais veem os publicados
+  if (typeof MDI_ativo_ === 'function' && MDI_ativo_()) {
+    if (MDI_bloqueia_(sessao)) return SEG_json_(rota === 'horarios' ? MDI_horariosPublicados_(p) : MDI_respostaBloqueio_());
+    if (sessao.tipo === 'responsavel' && rota === 'horarios') return SEG_json_(MDI_horariosPublicados_(p));
+  }
 
   var negado = SEG_checarPermissao_(sessao, rota, 'GET', p);
   if (negado) return negado;
@@ -235,8 +246,14 @@ function doPost(e) {
     var sessao = SEG_validarSessao_(tokenSessao);
     if (!sessao) return SEG_json_({ status: 'unauthorized', message: 'Sessão expirada. Entre novamente.' });
 
+    // Modo Distribuição ativo: servidor abaixo do nível 4 não grava nada (só pode sair)
+    if (typeof MDI_bloqueia_ === 'function' && MDI_bloqueia_(sessao) && op !== 'LOGOUT') return SEG_json_(MDI_respostaBloqueio_());
+
     var negado = SEG_checarPermissao_(sessao, op, 'POST', corpo);
     if (negado) return negado;
+
+    if (op === 'MDI_INICIAR' && typeof MDI_iniciar_ === 'function') return SEG_json_(MDI_iniciar_(sessao, corpo));
+    if (op === 'MDI_ENCERRAR' && typeof MDI_encerrar_ === 'function') return SEG_json_(MDI_encerrar_(sessao));
 
     // Nunca confia em e-mail/nível vindos do navegador quando o dado é "de quem está logado"
     corpo.emailSessao = sessao.email;

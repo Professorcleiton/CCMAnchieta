@@ -155,6 +155,10 @@
         document.body.classList.toggle('leitura', !podeEditar);
         try { base2026 = await (await fetch('dados/mapa-distribuicao-2026.json')).json(); } catch (e) { base2026 = null; }
         await carregar();
+        // aberto pela Central de Distribuição: já na edição da matriz ou no quadro de professores
+        const pedido = new URLSearchParams(location.search);
+        if (E && podeEditar && pedido.get('modo') === 'matriz' && !modoEditar) alternarEditar();
+        if (E && pedido.get('quadro') === '1') abrirQuadro();
         window.addEventListener('beforeunload', ev => { if (sujo) { ev.preventDefault(); ev.returnValue = ''; } });
     });
 

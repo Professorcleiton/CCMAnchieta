@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v33'; // v33: agendamento do Lab. de Ciências
+const CACHE_NAME = 'siga-cache-v34'; // v34: Modo Distribuição e Central de Distribuição
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
