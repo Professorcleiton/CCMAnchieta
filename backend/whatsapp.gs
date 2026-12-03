@@ -113,3 +113,35 @@ function WPP_contatos_(alunosTexto) {
   });
   return { status: 'success', contatos: contatos };
 }
+
+/**
+ * DIAGNÓSTICO — rode no editor do Apps Script (Executar) para descobrir por que
+ * o botão "Avisar" não aparece. Troque os dois valores abaixo e veja o "Registro de execução".
+ */
+function WPP_diagnosticar() {
+  var EMAIL_RESPONSAVEL = 'coloque-o-email@do-responsavel.com';
+  var NOME_DO_ALUNO = 'NOME COMPLETO DO ALUNO';
+
+  var email = EMAIL_RESPONSAVEL.trim().toLowerCase();
+  var log = function (s) { console.log(s); Logger.log(s); };
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  var abaW = ss.getSheetByName(WPP_CONFIG.ABA);
+  log('1) Aba "' + WPP_CONFIG.ABA + '": ' + (abaW ? 'existe (' + (abaW.getLastRow() - 1) + ' linha(s))' : 'NÃO EXISTE — nenhum responsável salvou o aceite ainda (ou o whatsapp.gs não estava publicado quando tentou)'));
+  var a = WPP_aceites_()[email];
+  log('2) Aceite de ' + email + ': ' + (a ? (a.aceite ? 'SIM, celular ' + a.celular : 'NÃO (cancelado)') : 'NÃO ENCONTRADO — o responsável precisa tocar em "Quero receber" no portal'));
+
+  var abaV = ss.getSheetByName('Vinculos_Responsaveis');
+  var achou = false;
+  if (abaV) abaV.getDataRange().getValues().slice(1).forEach(function (l) {
+    if (WPP_txt_(l[0]).toLowerCase() !== email) return;
+    achou = true;
+    var filhos = []; try { filhos = JSON.parse(l[5] || '[]'); } catch (e) { }
+    log('3) Vínculo: status ' + l[4] + ' · alunos aprovados: ' + JSON.stringify(filhos));
+    var ok = filhos.some(function (f) { return WPP_norm_(f) === WPP_norm_(NOME_DO_ALUNO); });
+    log('4) "' + NOME_DO_ALUNO + '" está entre os aprovados? ' + (ok ? 'SIM' : 'NÃO — o nome do aluno no vínculo é diferente do nome usado no apontamento'));
+  });
+  if (!achou) log('3) Vínculo: NÃO ENCONTRADO na aba Vinculos_Responsaveis para ' + email);
+
+  log('5) Resultado para o SIGA (wpp_contatos): ' + JSON.stringify(WPP_contatos_(NOME_DO_ALUNO)));
+}
