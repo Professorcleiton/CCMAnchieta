@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v29'; // v29: avisos pelo WhatsApp (aceite + botão)
+const CACHE_NAME = 'siga-cache-v30'; // v30: aviso quando ninguém ativou o WhatsApp
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
