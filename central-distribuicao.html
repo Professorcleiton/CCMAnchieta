@@ -235,18 +235,62 @@
             '<label>Nível<select id="f-nivel">' + [[1, '1 · consulta'], [2, '2 · professor'], [3, '3 · secretaria/coordenação'], [4, '4 · direção'], [0, '0 · desativado']].map(n => '<option value="' + n[0] + '"' + (n[0] === (u.nivel || 0) ? ' selected' : '') + '>' + n[1] + '</option>').join('') + '</select></label>' +
             '<label>Turno preferido<select id="f-turno">' + ['Ambos', 'Manhã', 'Tarde'].map(t => '<option' + (t === u.turno_pref ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
             '<label>Aulas geminadas<select id="f-gem">' + ['Não', 'Sim'].map(t => '<option' + (t === u.geminadas ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
-            '<label class="largo">Disciplinas (separe por vírgula)<input id="f-disc" value="' + esc(u.disciplinas) + '" placeholder="Matemática, Recomposição Matemática"></label>' +
+            '<div style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569;"><span>Disciplinas que leciona</span><div id="f-disc"></div></div>' +
             '<label class="largo">Restrições<input id="f-restr" value="' + esc(u.restricoes) + '" placeholder="Não pode sexta à tarde"></label>' +
             (novo ? '<label class="largo">Senha inicial (mín. 6)<input id="f-senha" type="text" autocomplete="new-password"></label>' : '<label class="largo">Nova senha (deixe em branco para manter)<input id="f-senha" type="text" autocomplete="new-password"></label>') +
             '</div><p id="f-erro" style="color:#b91c1c;font-size:13px;min-height:16px;margin:8px 0;"></p>' +
             '<div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn cinza" onclick="editando=null;document.getElementById(\'form-usuario\').innerHTML=\'\'">Cancelar</button><button class="btn verde" id="f-salvar" onclick="salvarUsuario()">Salvar</button></div></div>';
+        discSel = separarDisciplinas(u.disciplinas);
+        discBusca = '';
+        desenharSeletorDisc();
     }
+
+    // ------------------------------------------------------------ seletor de disciplinas
+    let discSel = [], discBusca = '';
+    const separarDisciplinas = t => String(t || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+    /** Lista de disciplinas: as da grade de horários, as do mapa (pelo nome da grade) e as já cadastradas nos professores. */
+    function catalogoDisciplinas() {
+        const porChave = {};
+        const add = n => { n = String(n || '').trim(); if (n && !porChave[norm(n)]) porChave[norm(n)] = n; };
+        const daGrade = [...new Set(horarios.map(h => h.disciplina).filter(Boolean))].filter(d => !/^Robótica \(contraturno\)$/.test(d));
+        daGrade.forEach(add);
+        if (mapa && HN) (mapa.estado.disciplinas || []).forEach(d => add(HN.nomeNaGrade(d.nome, daGrade)));
+        usuarios.forEach(x => separarDisciplinas(x.disciplinas).forEach(add));
+        return Object.values(porChave).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
+    function desenharSeletorDisc() {
+        const box = document.getElementById('f-disc');
+        if (!box) return;
+        const todas = catalogoDisciplinas();
+        const marcadas = new Set(discSel.map(norm));
+        const vis = todas.filter(d => !discBusca || norm(d).includes(norm(discBusca)));
+        const nova = discBusca.trim() && !todas.some(d => norm(d) === norm(discBusca)) && !marcadas.has(norm(discBusca));
+        box.innerHTML =
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;min-height:30px;align-items:center;">' +
+            (discSel.length ? discSel.map((d, i) => '<span class="tag t-ok" style="font-size:12px;padding:4px 6px 4px 10px;display:inline-flex;gap:4px;align-items:center;">' + esc(d) +
+                ' <button type="button" aria-label="Tirar ' + esc(d) + '" onclick="tirarDisc(' + i + ')" style="border:none;background:none;cursor:pointer;color:#166534;font-weight:700;font-size:14px;line-height:1;">×</button></span>').join('')
+                : '<span style="color:#b45309;">Nenhuma disciplina marcada</span>') + '</div>' +
+            '<input type="search" id="f-disc-busca" placeholder="Procurar disciplina…" value="' + esc(discBusca) + '" oninput="discBusca=this.value;desenharSeletorDisc();" aria-label="Procurar disciplina" style="max-width:320px;">' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto;padding:2px;">' +
+            vis.map(d => { const on = marcadas.has(norm(d)); return '<button type="button" aria-pressed="' + on + '" data-d="' + esc(d) + '" onclick="alternarDisc(this.dataset.d)" style="border:1px solid ' + (on ? '#15803d' : '#cbd5e1') + ';background:' + (on ? '#dcfce7' : '#fff') + ';border-radius:16px;padding:5px 12px;font-size:12px;cursor:pointer;">' + (on ? '✓ ' : '') + esc(d) + '</button>'; }).join('') +
+            (nova ? '<button type="button" data-d="' + esc(discBusca.trim()) + '" onclick="alternarDisc(this.dataset.d)" style="border:1px dashed #005088;background:#eff6ff;color:#005088;border-radius:16px;padding:5px 12px;font-size:12px;cursor:pointer;">➕ Adicionar “' + esc(discBusca.trim()) + '”</button>' : '') +
+            (!vis.length && !nova ? '<span style="color:#64748b;">Nenhuma disciplina encontrada.</span>' : '') + '</div>';
+        const b = document.getElementById('f-disc-busca');
+        if (b && discBusca) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
+    }
+    function alternarDisc(d) {
+        const i = discSel.findIndex(x => norm(x) === norm(d));
+        if (i >= 0) discSel.splice(i, 1); else discSel.push(d);
+        discBusca = '';
+        desenharSeletorDisc();
+    }
+    function tirarDisc(i) { discSel.splice(i, 1); desenharSeletorDisc(); }
     async function salvarUsuario() {
         const v = id => document.getElementById(id).value.trim();
         const erro = document.getElementById('f-erro');
         const u = editando >= 0 ? usuarios[editando] : {};
         const corpo = { operacao: 'USER_SALVAR', email: v('f-email').toLowerCase(), nome: v('f-nome'), setor: v('f-setor'), nivel: v('f-nivel'),
-            turno_pref: v('f-turno'), geminadas: v('f-gem'), disciplinas: v('f-disc'), restricoes: v('f-restr'),
+            turno_pref: v('f-turno'), geminadas: v('f-gem'), disciplinas: discSel.join(', '), restricoes: v('f-restr'),
             max_aulas: u.max_aulas || 12, data_nasc: u.data_nasc || '', senha: v('f-senha') };
         if (!corpo.nome || !/^[^@\s]+@[^@\s]+$/.test(corpo.email)) { erro.textContent = 'Preencha o nome e um e-mail válido.'; return; }
         if (editando < 0 && corpo.senha.length < 6) { erro.textContent = 'Defina uma senha inicial com pelo menos 6 caracteres.'; return; }
