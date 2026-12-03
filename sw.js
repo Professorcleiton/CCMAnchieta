@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v28'; // v28: só o novo jeito de fazer apontamento
+const CACHE_NAME = 'siga-cache-v29'; // v29: avisos pelo WhatsApp (aceite + botão)
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

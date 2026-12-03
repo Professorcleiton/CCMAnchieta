@@ -108,6 +108,9 @@
         alunos = (alunos && alunos.length) ? alunos : [alunoAtual()].filter(Boolean);
         if (!alunos.length) { alert('Escolha o aluno primeiro.'); return; }
         estado = { alunos, setor: setorPadrao(), marcados: [], comps: [], editado: false };
+        document.querySelector('#modal-apontamento-rapido .apr-corpo').style.display = '';
+        document.querySelector('#modal-apontamento-rapido .apr-rodape').style.display = '';
+        document.getElementById('apr-whats').style.display = 'none';
         document.getElementById('modal-apontamento-rapido').style.display = 'flex';
         desenhar();
         document.getElementById('apr-texto').value = '';
@@ -181,9 +184,43 @@
         try { await global.salvarPost(estado.setor); }
         finally { btn.disabled = false; desenhar(); }
         if (!ta.value) {           // salvarPost limpa o campo quando salva
-            fechar();
-            if (estado.alunos.length > 1 && typeof global.fecharSelecaoMultipla === 'function') global.fecharSelecaoMultipla();
+            const alunos = estado.alunos.slice();
+            if (alunos.length > 1 && typeof global.fecharSelecaoMultipla === 'function') global.fecharSelecaoMultipla();
+            if (!(await mostrarAvisoWhatsApp(alunos))) fechar();
         }
+    }
+
+    // ------------------------------------------------------------ aviso pelo WhatsApp
+    const LINK_PORTAL = 'https://www.ccmanchieta.com.br/painel-responsavel.html';
+    function primeiroNome(n) { const p = String(n || '').trim().split(/\s+/)[0] || ''; return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(); }
+    /** Mensagem SEM o texto do apontamento: os detalhes ficam no portal, que exige login. */
+    function mensagemWhatsApp(nomeResp, aluno, data) {
+        const d = data || new Date();
+        const dia = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+        return 'CCM Anchieta: olá' + (nomeResp ? ', ' + primeiroNome(nomeResp) : '') + '! Há um novo registro escolar de ' + primeiroNome(aluno) +
+            ' em ' + dia + '. Veja os detalhes no app SIGA: ' + LINK_PORTAL;
+    }
+    function linkWhatsApp(celular, texto) { return 'https://wa.me/' + String(celular).replace(/\D/g, '') + '?text=' + encodeURIComponent(texto); }
+
+    /** Depois de salvar: se algum responsável aceitou avisos, mostra os botões. Devolve true se mostrou. */
+    async function mostrarAvisoWhatsApp(alunos) {
+        if (typeof APPS_SCRIPT_URL === 'undefined' || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
+        let contatos = [];
+        try {
+            const r = await (await fetch(APPS_SCRIPT_URL + '?aba=wpp_contatos&alunos=' + encodeURIComponent(alunos.join(',')))).json();
+            contatos = (r && r.status === 'success' && r.contatos) || [];
+        } catch (e) { return false; }
+        if (!contatos.length) return false;
+        const area = document.getElementById('apr-whats');
+        area.innerHTML = '<p style="font-size:15px;margin:0 0 6px;">✅ <b>Apontamento salvo.</b></p>' +
+            '<p style="font-size:13px;color:#475569;margin:0 0 12px;">Estes responsáveis pediram aviso pelo WhatsApp. Toque para abrir a conversa com a mensagem pronta (sem o texto do apontamento) e envie.</p>' +
+            contatos.map((c, i) => `<div class="apr-wpp-linha"><span><b>${esc(primeiroNome(c.nome))}</b> · responsável de ${esc(c.aluno)}</span>
+                <a class="apr-wpp-btn" id="apr-wpp-${i}" target="_blank" rel="noopener" href="${esc(linkWhatsApp(c.celular, mensagemWhatsApp(c.nome, c.aluno)))}" onclick="this.classList.add('feito');this.textContent='✓ Aberto'">📲 Avisar</a></div>`).join('') +
+            '<div style="text-align:right;margin-top:14px;"><button type="button" class="apr-cancelar" onclick="aprFechar()">Concluir</button></div>';
+        document.querySelector('#modal-apontamento-rapido .apr-corpo').style.display = 'none';
+        document.querySelector('#modal-apontamento-rapido .apr-rodape').style.display = 'none';
+        area.style.display = 'block';
+        return true;
     }
 
     /** Usado pelo modo "Selecionar vários": abre a janela com os alunos marcados. */
@@ -240,6 +277,7 @@
                 <textarea id="apr-texto" rows="3" placeholder="Escolha acima ou escreva aqui..." oninput="aprEditado()"></textarea>
                 <div id="apr-aviso" class="apr-aviso"></div>
             </div>
+            <div id="apr-whats" class="apr-whats" style="display:none"></div>
             <div class="apr-rodape"><button type="button" class="apr-cancelar" onclick="aprFechar()">Cancelar</button><button type="button" id="apr-salvar" class="apr-salvar" onclick="aprSalvar()">Salvar apontamento</button></div>
         </div>`;
         document.body.appendChild(modal);
@@ -256,6 +294,7 @@
 
     Object.assign(global, {
         abrirApontamentoRapido: abrir, aprNormalizarSetor: normalizarSetor, aprMarcar: marcar, aprComplemento: complemento, aprTrocarSetor: trocarSetor,
+        aprMensagemWhatsApp: mensagemWhatsApp, aprLinkWhatsApp: linkWhatsApp,
         aprFechar: fechar, aprSalvar: salvar, aprEditado: () => { estado.editado = true; }, atualizarBotaoApontamento: atualizarBotao
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();

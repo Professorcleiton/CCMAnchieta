@@ -35,4 +35,11 @@ t('setores da aba Apontamentos_Prontos são reconhecidos', () => {
     assert.strictEqual(n('Setor'), '');     // cabeçalho é ignorado
     assert.strictEqual(n(''), '');
 });
+t('mensagem do WhatsApp não leva o texto do apontamento', () => {
+    const m = sandbox.aprMensagemWhatsApp('MARIA APARECIDA', 'JOÃO DA SILVA', new Date(2026, 11, 3));
+    assert.strictEqual(m, 'CCM Anchieta: olá, Maria! Há um novo registro escolar de João em 03/12. Veja os detalhes no app SIGA: https://www.ccmanchieta.com.br/painel-responsavel.html');
+    assert(!/SILVA/.test(m), 'só o primeiro nome do aluno');
+    const l = sandbox.aprLinkWhatsApp('5544999998888', m);
+    assert(l.startsWith('https://wa.me/5544999998888?text=CCM%20Anchieta'));
+});
 console.log(`\n${ok} testes ok`);
