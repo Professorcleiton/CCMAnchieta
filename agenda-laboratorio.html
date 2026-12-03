@@ -195,6 +195,11 @@
             .container { margin: 0; padding: 0; }
             .grade-table { box-shadow: none; }
         }
+        .btn-ag { margin-top: 4px; padding: 5px 10px; border: none; border-radius: 6px; background: #16a34a; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+        .btn-ag-cancelar { margin-top: 4px; padding: 3px 8px; border: 1px solid #b91c1c; border-radius: 6px; background: #fff; color: #b91c1c; font-size: 11px; cursor: pointer; }
+        .ag-fundo { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 12px; }
+        .ag-janela { background: #fff; border-radius: 12px; padding: 18px; width: min(480px, 100%); color: #0f172a; }
+        @media print { #avisos-equip { display: block !important; border-width: 1px; } #barra-semana button { display: none; } }
     </style>
 </head>
 <body>
@@ -239,6 +244,15 @@
         </div>
         <p id="resumo-recurso" style="font-size:13px;color:#475569;margin:-6px 0 12px;"></p>
 
+        <!-- Equipamentos agendáveis (tablets, Chromebooks): avisos e semana -->
+        <div id="avisos-equip" style="display:none;background:#fff7ed;border:2px solid #f97316;border-radius:10px;padding:14px 16px;margin-bottom:12px;font-size:14px;color:#431407;line-height:1.5;"></div>
+        <div id="barra-semana" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <button class="btn" style="background:#e2e8f0;color:#0f172a;" onclick="mudarSemana(-1)" aria-label="Semana anterior">◀</button>
+            <b id="titulo-semana" style="font-size:15px;"></b>
+            <button class="btn" style="background:#e2e8f0;color:#0f172a;" onclick="mudarSemana(1)" aria-label="Próxima semana">▶</button>
+            <button class="btn" style="background:#e2e8f0;color:#0f172a;" onclick="mudarSemana(0)">Esta semana</button>
+        </div>
+
         <!-- Grade de horários -->
         <div id="area-grade">
             <div style="text-align:center;padding:50px;color:#64748b;">
@@ -260,6 +274,154 @@
 
         window.addEventListener('DOMContentLoaded', carregarAgenda);
 
+        // ---------------- agendamento de tablets e Chromebooks
+        const AGENDAVEL = /tablet|chromebook/i;
+        const QTD_PADRAO = [[/chromebook/i, 20, 'Chromebooks'], [/tablet/i, 26, 'tablets']];
+        let sessaoUsuario = {};
+        try { sessaoUsuario = JSON.parse(sessionStorage.getItem('sgi_ccma_session') || localStorage.getItem('sgi_ccma_session') || '{}') || {}; } catch (e) { }
+        const gestor = (parseInt(sessaoUsuario.nivel, 10) || 0) >= 3;
+        let semanaOffset = 0, agendamentos = [], hojeISO = new Date().toISOString().slice(0, 10);
+        const normN = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+        const isoDe = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const br = iso => iso.split('-').reverse().slice(0, 2).join('/');
+        function ehAgendavel(r) { return AGENDAVEL.test(r || ''); }
+        function equipInfo(r) {
+            const cfg = recursos.find(x => x.recurso === r) || {};
+            const n = parseInt(String(cfg.obs || '').match(/\d+/), 10);
+            const p = QTD_PADRAO.find(q => q[0].test(r)) || [null, 0, 'equipamentos'];
+            return { qtd: n || p[1], nome: p[2] };
+        }
+        function diasDaSemana() {
+            const base = new Date(); base.setHours(12, 0, 0, 0);
+            const dow = base.getDay();
+            base.setDate(base.getDate() - (dow === 0 ? 6 : dow - 1) + semanaOffset * 7 + (dow === 6 && semanaOffset === 0 ? 7 : 0) + (dow === 0 && semanaOffset === 0 ? 7 : 0));
+            return H.DIAS.map((dia, i) => { const d = new Date(base); d.setDate(base.getDate() + i); return { dia, iso: isoDe(d) }; });
+        }
+        async function carregarAgendamentos() {
+            const dias = diasDaSemana();
+            try {
+                const r = await (await fetch(APPS_SCRIPT_URL + '?aba=agendamentos&de=' + dias[0].iso + '&ate=' + dias[4].iso)).json();
+                if (r.status === 'success') { agendamentos = r.agendamentos || []; if (r.hoje) hojeISO = r.hoje; }
+                else agendamentos = [];
+            } catch (e) { agendamentos = []; }
+        }
+        async function mudarSemana(delta) {
+            semanaOffset = delta === 0 ? 0 : semanaOffset + delta;
+            document.getElementById('area-grade').innerHTML = '<div style="text-align:center;padding:40px;color:#64748b;">Carregando…</div>';
+            await carregarAgendamentos();
+            renderizarGrade();
+        }
+        function desenharAvisos() {
+            const ag = ehAgendavel(recursoAtual);
+            document.getElementById('avisos-equip').style.display = ag ? 'block' : 'none';
+            document.getElementById('barra-semana').style.display = ag ? 'flex' : 'none';
+            if (!ag) return;
+            const e = equipInfo(recursoAtual);
+            document.getElementById('avisos-equip').innerHTML =
+                '<b style="font-size:16px;">⚠️ Regras de uso — carrinho com ' + e.qtd + ' ' + esc(e.nome) + '</b>' +
+                '<ol style="margin:8px 0 0 20px;padding:0;">' +
+                '<li>O uso é <b>somente com agendamento</b>, aqui na agenda, e no máximo <b>1 vez por semana por disciplina</b> em cada turma.</li>' +
+                '<li>É <b>terminantemente proibido</b> pegar ' + esc(e.nome) + ' “emprestado”, mesmo um só, no horário agendado por outro professor.</li>' +
+                '<li>O professor agendado é o <b>único responsável</b> pelo equipamento durante a aula: <b>conferir a quantidade e o estado</b> ao retirar e ao devolver, e <b>colocar para carregar</b> ao final.</li>' +
+                '<li>Faltou algum equipamento ou encontrou algum estragado? <b>Comunique a coordenação imediatamente</b>, antes de usar.</li></ol>';
+        }
+        /** Aulas que o usuário pode agendar nesse horário: as dele; para a coordenação, todas. */
+        function aulasParaAgendar(dia, aula) {
+            const eu = normN(sessaoUsuario.nome);
+            return todosHorarios.filter(h => h.turno === turnoAtual && h.dia === dia && h.aula === aula && h.disciplina && !/^ROB/i.test(h.turma) &&
+                (gestor || normN(h.professor) === eu || normN(h.professor_apoio) === eu));
+        }
+        function renderizarAgendavel() {
+            const area = document.getElementById('area-grade');
+            const horarios = H.HORARIOS_FIXOS[turnoAtual];
+            const dias = diasDaSemana();
+            document.getElementById('titulo-semana').textContent = 'Semana de ' + br(dias[0].iso) + ' a ' + br(dias[4].iso);
+            const fixos = todosHorarios.filter(h => h.turno === turnoAtual && H.recursoDoLocal(h.local, recursos) === recursoAtual);
+            const meus = agendamentos.filter(a => a.recurso === recursoAtual && a.turno === turnoAtual);
+            let livres = 0;
+            let html = '<table class="grade-table"><thead><tr><th>Horário</th>';
+            dias.forEach(d => { html += '<th>' + d.dia + '<br><small style="font-weight:normal;">' + br(d.iso) + '</small></th>'; });
+            html += '</tr></thead><tbody>';
+            H.AULAS.forEach((aula, index) => {
+                html += '<tr><td class="horario-col">' + aula + '<br><small>' + horarios[index] + '</small></td>';
+                dias.forEach(d => {
+                    const fixo = fixos.find(h => h.dia === d.dia && h.aula === aula);
+                    const ag = meus.find(a => a.data === d.iso && a.aula === aula);
+                    const passou = d.iso < hojeISO;
+                    if (fixo) {
+                        html += '<td class="lab-info"><span class="icone-lab">Aula fixa</span><span class="celula-turma">' + esc(fixo.turma) + '</span><span class="celula-disciplina">' + esc(fixo.disciplina || '') + '</span><span class="celula-professor">👨‍🏫 ' + esc(fixo.professor || '—') + '</span></td>';
+                    } else if (ag) {
+                        html += '<td class="ocupado"><span class="icone-lab">📅 Agendado</span><span class="celula-turma">' + esc(ag.turma) + '</span><span class="celula-disciplina">' + esc(ag.disciplina) + '</span><span class="celula-professor">👨‍🏫 ' + esc(ag.professor) + '</span>' +
+                            ((ag.meu || gestor) && !passou ? '<button type="button" class="btn-ag-cancelar" onclick="cancelarAgendamento(\'' + esc(ag.id) + '\')">Cancelar</button>' : '') + '</td>';
+                    } else if (passou) {
+                        html += '<td style="background:#f1f5f9;color:#94a3b8;">—</td>';
+                    } else {
+                        livres++;
+                        const posso = aulasParaAgendar(d.dia, aula);
+                        html += '<td class="livre">🟢 Livre' + (posso.length ? '<br><button type="button" class="btn-ag" onclick="abrirAgendar(\'' + d.iso + '\',\'' + d.dia + '\',\'' + aula + '\')">📅 Agendar</button>' : '') + '</td>';
+                    }
+                });
+                html += '</tr>';
+                if (aula === '3ª') html += '<tr class="intervalo" style="background:#fef3c7;"><td class="horario-col" style="background:#fde68a;font-weight:700;">☕ INTERVALO</td><td colspan="5" style="text-align:center;font-weight:600;color:#92400e;background:#fef3c7;">' + (turnoAtual === 'Manhã' ? '09:30-09:40' : '15:30-15:40') + '</td></tr>';
+            });
+            area.innerHTML = html + '</tbody></table>';
+            document.getElementById('resumo-recurso').textContent = livres + ' horário(s) livre(s) nesta semana no turno da ' + (turnoAtual === 'Manhã' ? 'manhã' : 'tarde') + '. Você pode agendar nas suas próprias aulas.';
+        }
+        function abrirAgendar(iso, dia, aula) {
+            const opcoes = aulasParaAgendar(dia, aula);
+            if (!opcoes.length) return;
+            const e = equipInfo(recursoAtual);
+            const semana = diasDaSemana().map(d => d.iso);
+            const fundo = document.createElement('div');
+            fundo.className = 'ag-fundo';
+            fundo.innerHTML = '<div class="ag-janela" role="dialog" aria-modal="true" aria-label="Agendar ' + esc(recursoAtual) + '">' +
+                '<h3 style="margin:0 0 6px;">📅 Agendar ' + esc(recursoAtual) + '</h3>' +
+                '<p style="margin:0 0 12px;color:#475569;">' + esc(dia) + ', ' + br(iso) + ' · ' + esc(aula) + ' aula · ' + esc(turnoAtual) + '</p>' +
+                '<label style="font-weight:700;display:block;margin-bottom:4px;" for="ag-turma">Turma e disciplina</label>' +
+                '<select id="ag-turma" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;">' +
+                opcoes.map(h => {
+                    const usado = agendamentos.find(a => semana.includes(a.data) && a.recurso === recursoAtual && a.turma === h.turma && normN(a.disciplina) === normN(h.disciplina));
+                    return '<option value="' + esc(h.turma) + '"' + (usado ? ' disabled' : '') + '>' + esc(h.turma + ' · ' + h.disciplina + (gestor ? ' · ' + (h.professor || '') : '')) + (usado ? ' — já usou nesta semana (' + br(usado.data) + ')' : '') + '</option>';
+                }).join('') + '</select>' +
+                '<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:13px;line-height:1.45;">' +
+                '⚠️ É <b>proibido</b> pegar ' + esc(e.nome) + ' “emprestado” no horário de outro professor.<br>' +
+                '🔋 Você é o <b>único responsável</b> por conferir a quantidade e o estado dos ' + e.qtd + ' ' + esc(e.nome) + ' ao retirar e ao devolver, e por <b>colocar para carregar</b> ao final.</div>' +
+                '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;"><input type="checkbox" id="ag-ciente" style="margin-top:3px;"> <span>Li os avisos e assumo a responsabilidade pelo equipamento durante a minha aula.</span></label>' +
+                '<p id="ag-erro" style="color:#b91c1c;font-size:13px;min-height:18px;margin:8px 0 0;"></p>' +
+                '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;"><button type="button" class="btn" style="background:#e2e8f0;color:#0f172a;" id="ag-cancelar">Voltar</button>' +
+                '<button type="button" class="btn" style="background:#16a34a;color:#fff;" id="ag-confirmar">Confirmar agendamento</button></div></div>';
+            document.body.appendChild(fundo);
+            const fechar = () => fundo.remove();
+            fundo.addEventListener('click', ev => { if (ev.target === fundo) fechar(); });
+            fundo.querySelector('#ag-cancelar').onclick = fechar;
+            const sel = fundo.querySelector('#ag-turma');
+            const primeira = Array.from(sel.options).find(o => !o.disabled);
+            if (primeira) sel.value = primeira.value;
+            fundo.querySelector('#ag-confirmar').onclick = async ev => {
+                const erro = fundo.querySelector('#ag-erro');
+                if (!sel.value || sel.selectedOptions[0].disabled) { erro.textContent = 'Essa turma já usou o equipamento nesta semana nessa disciplina.'; return; }
+                if (!fundo.querySelector('#ag-ciente').checked) { erro.textContent = 'Marque que leu os avisos para confirmar.'; return; }
+                ev.target.disabled = true; ev.target.textContent = 'Agendando…';
+                try {
+                    const r = await (await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ operacao: 'AGE_RESERVAR', data: iso, turno: turnoAtual, aula, recurso: recursoAtual, turma: sel.value, ciente: true }) })).json();
+                    if (r.status !== 'success') throw new Error(r.message || 'Não foi possível agendar.');
+                    fechar();
+                    await carregarAgendamentos();
+                    renderizarGrade();
+                    alert('✅ Agendado: ' + recursoAtual + ' para ' + sel.value + ' · ' + (r.disciplina || '') + ' em ' + br(iso) + ', ' + aula + ' aula.\n\nLembre-se: confira a quantidade e o estado ao retirar e ao devolver, e coloque para carregar ao final.');
+                } catch (e2) { erro.textContent = '❌ ' + e2.message; ev.target.disabled = false; ev.target.textContent = 'Confirmar agendamento'; }
+            };
+        }
+        async function cancelarAgendamento(id) {
+            if (!confirm('Cancelar este agendamento?')) return;
+            try {
+                const r = await (await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ operacao: 'AGE_CANCELAR', id }) })).json();
+                if (r.status !== 'success') throw new Error(r.message || 'Não foi possível cancelar.');
+                await carregarAgendamentos();
+                renderizarGrade();
+            } catch (e) { alert('❌ ' + e.message); }
+        }
+
         function filtrarTurno(turno) {
             turnoAtual = turno;
             document.getElementById('btn-manha').classList.toggle('ativo', turno === 'Manhã');
@@ -267,17 +429,19 @@
             renderizarGrade();
         }
 
-        function escolherRecurso(nome) {
+        async function escolherRecurso(nome) {
             recursoAtual = nome;
             desenharAbas();
+            if (ehAgendavel(nome)) await carregarAgendamentos();
             renderizarGrade();
         }
 
         function desenharAbas() {
             document.getElementById('abas-recurso').innerHTML = recursos.map((r, i) =>
-                '<button class="btn btn-turno' + (r.recurso === recursoAtual ? ' ativo' : '') + '" style="color:#0f172a;border:1px solid #cbd5e1;" onclick="escolherRecurso(recursos[' + i + '].recurso)">🖥️ ' +
+                '<button class="btn btn-turno' + (r.recurso === recursoAtual ? ' ativo' : '') + '" style="color:#0f172a;border:1px solid #cbd5e1;" onclick="escolherRecurso(recursos[' + i + '].recurso)">' + (ehAgendavel(r.recurso) ? '📅 ' : '🖥️ ') +
                 esc(r.recurso) + (r.simultaneas > 1 ? ' (' + r.simultaneas + ')' : '') + '</button>').join('');
             document.querySelector('.top-bar h1').innerHTML = '<i class="fa-solid fa-desktop"></i> Agenda — ' + esc(recursoAtual);
+            desenharAvisos();
         }
 
         async function carregarAgenda() {
@@ -294,6 +458,7 @@
                 const pedido = new URLSearchParams(location.search).get('recurso');
                 recursoAtual = (recursos.find(r => r.recurso === pedido) || recursos[0]).recurso;
                 desenharAbas();
+                if (ehAgendavel(recursoAtual)) await carregarAgendamentos();
 
                 if (data.status === 'success' && data.horarios) {
                     todosHorarios = data.horarios;
@@ -310,6 +475,7 @@
         }
 
         function renderizarGrade() {
+            if (ehAgendavel(recursoAtual)) return renderizarAgendavel();
             const area = document.getElementById('area-grade');
             const horarios = H.HORARIOS_FIXOS[turnoAtual];
             const cfg = recursos.find(r => r.recurso === recursoAtual) || { simultaneas: 1 };
