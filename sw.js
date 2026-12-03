@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v31'; // v31: atribuição do mapa → horários (bandeja)
+const CACHE_NAME = 'siga-cache-v32'; // v32: agendamento de tablets e Chromebooks
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

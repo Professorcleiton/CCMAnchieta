@@ -53,6 +53,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','atas.gs'),'u
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','distribuicao.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','contraturno.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','whatsapp.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','agendamentos.gs'),'utf8'),ctx);
 const G=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
 const P=b=>{const o=ctx.doPost({parameter:{},postData:{contents:JSON.stringify(b)}}).getContent();try{return JSON.parse(o)}catch(e){return o}};
 // --- acesso anônimo bloqueado
@@ -662,5 +663,42 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert.strictEqual(G({aba:'wpp_contatos',alunos:'JOÃO DA SILVA',token:tAna}).contatos.length,0);
   assert.strictEqual(S.WhatsApp_Avisos.rows.length,2,'uma linha por responsável');
   console.log('✔ avisos pelo WhatsApp');
+}
+// ---------------- Agendamento de tablets e Chromebooks (agendamentos.gs)
+{
+  assert.strictEqual(P({operacao:'RECURSOS_SALVAR',token:tdir,recursos:[{recurso:'Lab. Informática',simultaneas:1},{recurso:'Tablets',simultaneas:1,obs:'26 tablets'},{recurso:'Chromebooks',simultaneas:1,obs:'20'}],disciplinas:[]}).status,'success');
+  const dia0=new Date(); dia0.setHours(12,0,0,0);
+  const prox=(dow)=>{ const d=new Date(dia0); d.setDate(d.getDate()+7+((dow-d.getDay()+7)%7)); return d; };  // semana que vem
+  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const ter=iso(prox(2)), qua=iso(prox(3)), sab=iso(prox(6));
+  S.Horarios.rows.push(['Manhã','6A','Terça','2ª','','Matemática','Ana','',''],['Manhã','7A','Terça','2ª','','História','Bia','',''],
+    ['Manhã','6A','Quarta','1ª','','Matemática','Ana','',''],['Manhã','8A','Terça','3ª','','Português','Ana','Tablets',''],['Manhã','9A','Terça','3ª','','Inglês','Ana','','']);
+  const R=o=>P(Object.assign({operacao:'AGE_RESERVAR',token:tAna,turno:'Manhã',recurso:'Tablets',ciente:true},o));
+  assert.strictEqual(R({data:ter,aula:'2ª',turma:'6A',ciente:false}).status,'error','precisa aceitar os avisos');
+  assert.strictEqual(R({data:sab,aula:'2ª',turma:'6A'}).status,'error','sábado');
+  assert.strictEqual(R({data:'2020-03-03',aula:'2ª',turma:'6A'}).status,'error','data passada');
+  assert.strictEqual(R({data:ter,aula:'2ª',turma:'7A'}).status,'forbidden','aula de outro professor');
+  assert.strictEqual(R({data:ter,aula:'2ª',turma:'6A',recurso:'Lab. Informática'}).status,'error','laboratório não se agenda aqui');
+  assert.strictEqual(R({data:ter,aula:'3ª',turma:'9A'}).status,'error','tablets na aula fixa do 8A');
+  let A=R({data:ter,aula:'2ª',turma:'6A'});
+  assert.strictEqual(A.status,'success'); assert.strictEqual(A.disciplina,'Matemática'); assert.strictEqual(A.dia,'Terça');
+  // mesmo horário: ocupado, até para a direção
+  assert.strictEqual(P({operacao:'AGE_RESERVAR',token:tdir,data:ter,turno:'Manhã',aula:'2ª',recurso:'Tablets',turma:'7A',ciente:true}).status,'error','já agendado');
+  // 1 vez por semana por disciplina na turma (por equipamento)
+  const L2=R({data:qua,aula:'1ª',turma:'6A'});
+  assert.strictEqual(L2.status,'error'); assert(/Limite/.test(L2.message));
+  assert.strictEqual(R({data:qua,aula:'1ª',turma:'6A',recurso:'Chromebooks'}).status,'success','Chromebooks é outro carrinho');
+  // direção agenda para a aula de outro professor
+  assert.strictEqual(P({operacao:'AGE_RESERVAR',token:tdir,data:qua,turno:'Manhã',aula:'1ª',recurso:'Tablets',turma:'6A',ciente:true}).status,'error','limite vale para a direção também');
+  // lista: sem e-mail, com "meu"
+  let LI=G({aba:'agendamentos',de:ter,ate:qua,token:tAna});
+  assert.strictEqual(LI.agendamentos.length,2); assert(LI.agendamentos.every(a=>a.meu)); assert(!/@/.test(JSON.stringify(LI)));
+  assert.strictEqual(G({aba:'agendamentos',token:tpai}).status,'forbidden','responsável não vê');
+  // cancelar libera o limite
+  assert.strictEqual(P({operacao:'AGE_CANCELAR',token:tAna,id:A.id}).status,'success');
+  assert.strictEqual(G({aba:'agendamentos',de:ter,ate:qua,token:tAna}).agendamentos.length,1);
+  assert.strictEqual(R({data:qua,aula:'1ª',turma:'6A'}).status,'success','depois de cancelar, pode agendar outro dia');
+  assert.strictEqual(S.Agendamentos_Equipamentos.rows.filter(r=>r[10]==='CANCELADO').length,1);
+  console.log('✔ agendamento de tablets e Chromebooks');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');

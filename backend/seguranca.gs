@@ -98,6 +98,8 @@ var SEG_NIVEL_MINIMO = {
   'CTR_IMPORTAR': 4,
   'CTR_EXCLUIR': 4,
   'CTR_PROFESSOR': 4,
+  'AGE_RESERVAR': 1,
+  'AGE_CANCELAR': 1,
   'CTR_AVANCAR': 4,
   'DISTRIB_SALVAR': 4,
   'atas_conferir': 3,
@@ -179,6 +181,8 @@ function doGet(e) {
   // Turmas de robótica do contraturno (contraturno.gs)
   if (rota === 'contraturno_filhos') return SEG_json_(typeof CTR_filhos_ === 'function' ? CTR_filhos_(sessao) : { status: 'success', turmas: [] });
   if (rota === 'contraturno' && sessao.tipo === 'servidor') return SEG_json_(typeof CTR_dados_ === 'function' ? CTR_dados_(p.ano) : { status: 'success', turmas: [] });
+  // Agendamento de tablets e Chromebooks (agendamentos.gs)
+  if (rota === 'agendamentos' && sessao.tipo === 'servidor' && typeof AGE_listar_ === 'function') return SEG_json_(AGE_listar_(sessao, p.de, p.ate));
   // Avisos pelo WhatsApp (whatsapp.gs)
   if (rota === 'wpp_meu' && sessao.tipo === 'responsavel' && typeof WPP_meu_ === 'function') return SEG_json_(WPP_meu_(sessao));
   if (rota === 'wpp_contatos' && sessao.tipo === 'servidor' && typeof WPP_contatos_ === 'function') return SEG_json_(WPP_contatos_(p.alunos || p.aluno));
@@ -243,6 +247,10 @@ function doPost(e) {
     e.postData.contents = JSON.stringify(corpo); // o doPostOriginal lê daqui
 
     if (op === 'WPP_SALVAR') return SEG_json_(sessao.tipo === 'responsavel' && typeof WPP_salvar_ === 'function' ? WPP_salvar_(sessao, corpo) : { status: 'forbidden', message: 'Só o responsável altera o próprio aceite.' });
+    if ((op === 'AGE_RESERVAR' || op === 'AGE_CANCELAR') && typeof AGE_reservar_ === 'function') {
+      if (sessao.tipo !== 'servidor') return SEG_json_({ status: 'forbidden', message: 'Acesso não permitido.' });
+      return SEG_json_(op === 'AGE_RESERVAR' ? AGE_reservar_(sessao, corpo) : AGE_cancelar_(sessao, corpo));
+    }
     if (op === 'FREQ_SALVAR') { SEG_auditar_(sessao, op, (corpo.itens || []).length + ' turmas'); return SEG_json_(FREQ_salvar_(sessao, corpo)); }
     if (op === 'FREQ_FECHAR_SEMANA') return SEG_json_(FREQ_fecharSemana_(sessao.email, corpo.semana));
     if (op === 'FREQ_HISTORICO_SALVAR') return SEG_json_(FREQ_salvarHistorico_(sessao, corpo));
