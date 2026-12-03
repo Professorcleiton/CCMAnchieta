@@ -208,9 +208,16 @@
         let contatos = [];
         try {
             const r = await (await fetch(APPS_SCRIPT_URL + '?aba=wpp_contatos&alunos=' + encodeURIComponent(alunos.join(',')))).json();
-            contatos = (r && r.status === 'success' && r.contatos) || [];
+            if (!r || r.status !== 'success') return false;          // whatsapp.gs ainda não instalado
+            contatos = r.contatos || [];
         } catch (e) { return false; }
-        if (!contatos.length) return false;
+        if (!contatos.length) {
+            // explica por que o botão "Avisar" não apareceu
+            if (typeof global.mostrarToast === 'function') global.mostrarToast(alunos.length > 1
+                ? '📲 Nenhum responsável destes alunos ativou os avisos pelo WhatsApp.'
+                : '📲 Nenhum responsável deste aluno ativou os avisos pelo WhatsApp.', 'aviso', 6000);
+            return false;
+        }
         const area = document.getElementById('apr-whats');
         area.innerHTML = '<p style="font-size:15px;margin:0 0 6px;">✅ <b>Apontamento salvo.</b></p>' +
             '<p style="font-size:13px;color:#475569;margin:0 0 12px;">Estes responsáveis pediram aviso pelo WhatsApp. Toque para abrir a conversa com a mensagem pronta (sem o texto do apontamento) e envie.</p>' +

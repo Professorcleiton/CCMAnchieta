@@ -50,7 +50,7 @@ if (typeof db !== 'undefined' && db && db.db) {
 }
 
 // ==== FUNÇÕES DE INICIALIZAÇÃO E SUPORTE ====
-function mostrarToast(mensagem, tipo = 'sucesso') {
+function mostrarToast(mensagem, tipo = 'sucesso', duracao = 3500) {
     const container = document.getElementById('toast-container');
     if (!container) return;
     const toast = document.createElement('div');
@@ -58,7 +58,7 @@ function mostrarToast(mensagem, tipo = 'sucesso') {
     let icone = tipo === 'erro' ? 'fa-circle-xmark' : tipo === 'aviso' ? 'fa-triangle-exclamation' : 'fa-circle-check';
     toast.innerHTML = `<i class="fa-solid ${icone}"></i> <span>${mensagem}</span>`;
     container.appendChild(toast);
-    setTimeout(() => { toast.classList.add('fade-out'); setTimeout(() => toast.remove(), 400); }, 3500);
+    setTimeout(() => { toast.classList.add('fade-out'); setTimeout(() => toast.remove(), 400); }, duracao);
 }
 
 // ========== SESSÃO E INICIALIZAÇÃO ==========
