@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v30'; // v30: aviso quando ninguém ativou o WhatsApp
+const CACHE_NAME = 'siga-cache-v31'; // v31: atribuição do mapa → horários (bandeja)
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

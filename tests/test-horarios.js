@@ -196,4 +196,62 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     assert(!(an2.celulas[ocupada.dia + '|' + ocupada.aula] || { conflitos: [] }).conflitos.length, 'manhã e tarde não conflitam');
     console.log('✔ robótica do contraturno:', salvas.map(h => h.turma + ' ' + h.dia + ' ' + h.aula).join(' | '));
 }
+// ---------------- Atribuição (mapa de Distribuição) → horário
+{
+    const conhecidos = ['Matemática', 'Língua Portuguesa', 'Educação Física', 'Robótica'];
+    assert.strictEqual(H.nomeNaGrade('Mat.', conhecidos), 'Matemática');
+    assert.strictEqual(H.nomeNaGrade('L.Port', conhecidos), 'Língua Portuguesa');
+    assert.strictEqual(H.nomeNaGrade('Educ. Física', conhecidos), 'Educação Física');
+    assert.strictEqual(H.nomeNaGrade('Geog.', conhecidos), 'Geografia', 'abreviação conhecida');
+    assert.strictEqual(H.nomeNaGrade('EDC Pro/Rob', conhecidos), 'EDC Pro/Rob', 'uma disciplina só, nome do mapa');
+
+    const estado = {
+        disciplinas: [{ id: '201', nome: 'Mat.' }, { id: '106', nome: 'L.Port' }, { id: '6593', nome: 'EDC Pro/Rob' }],
+        professores: [{ id: 'ana@x', nome: 'Ana' }, { id: 'bia@x', nome: 'Bia' }, { id: 'caio@x', nome: 'Caio' }],
+        celulas: [
+            { turma: '6A', disciplina: '201', partes: [{ rotulo: '5', aulas: 5, professor: 'ana@x' }] },
+            { turma: '6A', disciplina: '106', partes: [{ rotulo: '3+2', aulas: 3, professor: 'bia@x' }, { rotulo: '2', aulas: 2 }] },
+            { turma: '6A', disciplina: '6593', partes: [{ rotulo: '2', aulas: 2, professor: 'caio@x' }] },
+            { turma: '7A', disciplina: '201', partes: [{ rotulo: '5', aulas: 5, professor: 'ana@x' }] }
+        ]
+    };
+    assert(H.turmaNoMapa(estado, '6a')); assert(!H.turmaNoMapa(estado, '9C'));
+    const at = H.aulasDoMapa(estado, '6A', conhecidos);
+    assert.deepStrictEqual(at.map(a => a.disciplina + '/' + a.professor + '/' + a.aulas), ['Matemática/Ana/5', 'Língua Portuguesa/Bia/3', 'Língua Portuguesa//2', 'EDC Pro/Rob/Caio/2']);
+    const aulas = H.expandirAtribuidas(at);
+    assert.strictEqual(aulas.length, 12);
+
+    // comparação com a grade: colocadas, faltando, professor diferente e fora do mapa
+    const g = H.gradeVazia();
+    g.Segunda['1ª'] = { disciplina: 'Matemática', professor: 'Ana', local: '' };
+    g.Segunda['2ª'] = { disciplina: 'Matemática', professor: 'Zé', local: '' };
+    g.Terça['1ª'] = { disciplina: 'Arte', professor: 'Lia', local: '' };
+    const cmp = H.compararComGrade(aulas, g);
+    assert.strictEqual(cmp.faltam.length, 10);
+    assert.deepStrictEqual(cmp.divergencias.map(d => d.professor + '→' + d.professorMapa), ['Zé→Ana']);
+    assert.deepStrictEqual(cmp.extras.map(d => d.disciplina), ['Arte']);
+
+    // dois laboratórios: o 1 para as turmas maiores, o 2 para as menores
+    const rec = [{ recurso: 'Lab. Informática', simultaneas: 1 }, { recurso: 'Lab. Informática 2', simultaneas: 1 }, { recurso: 'Tablets', simultaneas: 1 }, { recurso: 'Chromebooks', simultaneas: 1 }];
+    const cont = { '6A': 38, '6B': 36, '7A': 22, '7B': 20 };
+    assert.deepStrictEqual(H.escolherLab('6A', cont, rec), { preferido: 'Lab. Informática', alternativas: ['Lab. Informática 2'] });
+    assert.deepStrictEqual(H.escolherLab('7B', cont, rec), { preferido: 'Lab. Informática 2', alternativas: ['Lab. Informática'] });
+    assert.strictEqual(H.escolherLab('6A', cont, [{ recurso: 'Lab. Informática' }]), null, 'um laboratório só');
+
+    // Auto-Preencher: lab preferido ocupado → usa o outro; grade inicial é mantida
+    const cfg = { recursos: rec, disciplinas: [] };
+    const outras = [{ turno: 'Manhã', turma: '6B', dia: 'Segunda', aula: '1ª', disciplina: 'EDC Pro/Rob', professor: 'Lia', local: 'Lab. Informática' }];
+    const pedidas = [{ disciplina: 'EDC Pro/Rob', professor: 'Caio', local: 'Lab. Informática', alternativas: ['Lab. Informática 2'] }];
+    const gi = H.gradeVazia();
+    gi.Terça['5ª'] = { disciplina: 'Matemática', professor: 'Ana', local: '' };
+    // força Segunda 1ª: todo o resto do Caio ocupado por hora-atividade
+    const haCaio = [];
+    H.DIAS.forEach(d => H.AULAS.forEach(a => { if (!(d === 'Segunda' && a === '1ª')) haCaio.push({ professor: 'Caio', dia: d, aula: a, turno: 'Manhã' }); }));
+    const r = H.distribuirAulas(pedidas, { turma: '6A', turno: 'Manhã', outras, todasDoProfessor: [], cfg, professores: [], horasAtividade: haCaio, gradeInicial: gi });
+    assert.strictEqual(r.sobraram.length, 0);
+    assert.strictEqual(r.grade.Segunda['1ª'].local, 'Lab. Informática 2', 'Lab. 1 ocupado: vai para o Lab. 2');
+    assert.strictEqual(r.grade.Terça['5ª'].disciplina, 'Matemática', 'aula já colocada continua');
+    assert.strictEqual(gi.Segunda['1ª'].disciplina, '', 'não altera a grade original');
+    console.log('✔ atribuição do mapa → horário (bandeja, divergências, dois laboratórios)');
+}
 console.log('HORÁRIOS: TODOS OS TESTES PASSARAM —', escola.length, 'aulas distribuídas sem conflito');
