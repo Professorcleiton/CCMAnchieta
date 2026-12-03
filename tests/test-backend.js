@@ -54,6 +54,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','distribuicao
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','contraturno.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','whatsapp.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','agendamentos.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','modo-distribuicao.gs'),'utf8'),ctx);
 const G=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
 const P=b=>{const o=ctx.doPost({parameter:{},postData:{contents:JSON.stringify(b)}}).getContent();try{return JSON.parse(o)}catch(e){return o}};
 // --- acesso anônimo bloqueado
@@ -704,5 +705,36 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   const LC=R({data:qua,aula:'1ª',turma:'6A',recurso:'Laboratório de Ciências'}); assert.strictEqual(LC.status,'error'); assert(/Limite/.test(LC.message),'limite semanal também no lab');
   assert.strictEqual(R({data:ter,aula:'2ª',turma:'6A',recurso:'Sala de Vídeo'}).status,'success','agendável pela observação');
   console.log('✔ agendamento de tablets e Chromebooks');
+}
+// ---------------- Modo Distribuição (modo-distribuicao.gs)
+{
+  assert.strictEqual(G({aba:'modo_distribuicao'}).ativo,false,'rota pública');
+  assert.strictEqual(P({operacao:'MDI_INICIAR',token:tAna,previsao:'2027-02-05'}).status,'forbidden','professor não liga');
+  assert.strictEqual(P({operacao:'MDI_INICIAR',token:tdir,previsao:'05/02/2027'}).status,'error','data no formato AAAA-MM-DD');
+  const antes=G({aba:'horarios',token:tAna}).horarios.length;
+  let M=P({operacao:'MDI_INICIAR',token:tdir,previsao:'2027-02-05',ano:2027});
+  assert.strictEqual(M.status,'success'); assert.strictEqual(M.aulasPublicadas,S.Horarios.rows.length-1);
+  assert.strictEqual(P({operacao:'MDI_INICIAR',token:tdir}).status,'error','já ativo');
+  const st=G({aba:'modo_distribuicao'}); assert.strictEqual(st.ativo,true); assert.strictEqual(st.previsao,'2027-02-05');
+  // professor bloqueado: lê só os horários publicados e não grava nada
+  const B=G({aba:'alunos',token:tAna}); assert.strictEqual(B.status,'bloqueado'); assert(/05\/02\/2027/.test(B.message));
+  assert.strictEqual(P({operacao:'SALVAR',token:tAna,aluno:'X',setor:'direcao',texto:'t'}).status,'bloqueado');
+  assert.strictEqual(P({operacao:'MDI_ENCERRAR',token:tAna}).status,'bloqueado');
+  // direção monta o horário novo: professores e pais continuam vendo o publicado
+  S.Horarios.rows.push(['Manhã','1AGRO','Segunda','1ª','','Química','Nova','','']);
+  const HP=G({aba:'horarios',token:tAna}); assert.strictEqual(HP.publicado,true); assert.strictEqual(HP.horarios.length,antes);
+  assert(!HP.horarios.some(h=>h.turma==='1AGRO'));
+  assert.strictEqual(G({aba:'horarios',token:tAna,turma:'6A'}).horarios.every(h=>h.turma==='6A'),true,'filtro por turma');
+  assert(!G({aba:'horarios',token:tpai}).horarios.some(h=>h.turma==='1AGRO'),'pais veem o publicado');
+  assert.strictEqual(G({aba:'wpp_meu',token:tpai}).status,'success','portal dos pais continua');
+  assert(G({aba:'horarios',token:tdir}).horarios.some(h=>h.turma==='1AGRO'),'direção vê o horário em montagem');
+  assert.notStrictEqual(G({aba:'alunos',token:tdir}).status,'bloqueado');
+  // encerrar = publicar
+  M=P({operacao:'MDI_ENCERRAR',token:tdir}); assert.strictEqual(M.status,'success');
+  assert.strictEqual(G({aba:'modo_distribuicao'}).ativo,false);
+  assert(G({aba:'horarios',token:tAna}).horarios.some(h=>h.turma==='1AGRO'),'publicado para todos');
+  assert.notStrictEqual(G({aba:'alunos',token:tAna}).status,'bloqueado');
+  assert.strictEqual(P({operacao:'MDI_ENCERRAR',token:tdir}).status,'error','já encerrado');
+  console.log('✔ modo distribuição (bloqueio, horários publicados, encerrar e publicar)');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');

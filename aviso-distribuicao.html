@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <script src="siga-core.js?v=15"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGA em distribuição de aulas</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; color: #1e293b; }
+        .topo { background: #005088; color: #fff; padding: 28px 20px; text-align: center; border-bottom: 4px solid #eab308; }
+        .topo h1 { margin: 10px 0 6px; font-size: 22px; }
+        .topo p { margin: 0; font-size: 15px; opacity: .95; }
+        main { max-width: 980px; margin: 22px auto; padding: 0 14px 40px; }
+        .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 14px; }
+        h2 { font-size: 17px; margin: 0 0 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { border: 1px solid #e2e8f0; padding: 6px; text-align: center; vertical-align: top; }
+        th { background: #f1f5f9; }
+        td b { display: block; }
+        .vazio { color: #64748b; text-align: center; padding: 20px; }
+        .botoes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+        .btn { border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .sair { background: #e2e8f0; color: #0f172a; }
+        .verificar { background: #005088; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="topo">
+        <i class="fa-solid fa-lock" style="font-size:34px;"></i>
+        <h1>O SIGA está em distribuição de aulas</h1>
+        <p id="previsao">A direção está montando as turmas e os horários do próximo ano letivo.</p>
+    </div>
+    <main>
+        <div class="card" style="font-size:15px;line-height:1.55;">
+            Durante a distribuição, o acesso ao SIGA fica liberado só para a direção. Assim que os horários novos forem publicados, o acesso volta ao normal
+            e você verá os seus novos horários. Enquanto isso, abaixo estão os <b>seus horários atuais</b>.
+            <div class="botoes">
+                <button class="btn verificar" onclick="verificar()"><i class="fa-solid fa-rotate"></i> Verificar se já foi liberado</button>
+                <button class="btn sair" onclick="sair()"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
+            </div>
+        </div>
+        <div id="horarios"><div class="card vazio">Carregando seus horários…</div></div>
+    </main>
+<script>
+    const APPS_SCRIPT_URL = SIGA_CONFIG.APPS_SCRIPT_URL;
+    const esc = escaparHTML;
+    const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'], AULAS = ['1ª', '2ª', '3ª', '4ª', '5ª', '6ª'];
+    let sessao = null;
+    try { sessao = JSON.parse(sessionStorage.getItem('sgi_ccma_session') || localStorage.getItem('sgi_ccma_session') || 'null'); } catch (e) { }
+    const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        if (!sessao || !sessao.token) { location.replace('restrito.html'); return; }
+        const st = await verificar(true);
+        if (!st) return;
+        try {
+            const r = await (await fetch(APPS_SCRIPT_URL + '?aba=horarios')).json();
+            const meus = (r.horarios || []).filter(h => norm(h.professor) === norm(sessao.nome) || norm(h.professor_apoio) === norm(sessao.nome));
+            desenhar(meus);
+        } catch (e) { document.getElementById('horarios').innerHTML = '<div class="card vazio">Não foi possível carregar os horários.</div>'; }
+    });
+
+    async function verificar(inicio) {
+        try {
+            const st = await (await fetch(APPS_SCRIPT_URL + '?aba=modo_distribuicao')).json();
+            if (!st.ativo || (parseInt(sessao.nivel, 10) || 0) >= 4) { location.replace('restrito.html'); return null; }
+            if (st.previsao) document.getElementById('previsao').textContent = 'Previsão de liberação: ' + st.previsao.split('-').reverse().join('/') + '.';
+            if (!inicio) alert('Ainda em distribuição. Tente mais tarde.');
+            return st;
+        } catch (e) { return {}; }
+    }
+
+    function desenhar(aulas) {
+        const area = document.getElementById('horarios');
+        if (!aulas.length) { area.innerHTML = '<div class="card vazio">Você não tem aulas cadastradas nos horários atuais.</div>'; return; }
+        area.innerHTML = ['Manhã', 'Tarde'].filter(t => aulas.some(a => a.turno === t)).map(turno => {
+            const doTurno = aulas.filter(a => a.turno === turno);
+            let h = '<div class="card"><h2>' + turno + '</h2><table><thead><tr><th>Aula</th>' + DIAS.map(d => '<th>' + d + '</th>').join('') + '</tr></thead><tbody>';
+            AULAS.forEach(au => {
+                h += '<tr><td><b>' + au + '</b></td>' + DIAS.map(d => {
+                    const a = doTurno.filter(x => x.dia === d && x.aula === au);
+                    return '<td>' + a.map(x => '<b>' + esc(x.turma) + '</b>' + esc(x.disciplina) + (x.local ? '<br><small>' + esc(x.local) + '</small>' : '')).join('<hr>') + '</td>';
+                }).join('') + '</tr>';
+            });
+            return h + '</tbody></table></div>';
+        }).join('');
+    }
+
+    async function sair() {
+        try { await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ operacao: 'LOGOUT' }) }); } catch (e) { }
+        sessionStorage.removeItem('sgi_ccma_session'); localStorage.removeItem('sgi_ccma_session');
+        location.replace('restrito.html');
+    }
+</script>
+</body>
+</html>

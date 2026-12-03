@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <script src="siga-core.js?v=15"></script>
+    <script src="distribuicao-nucleo.js?v=2"></script>
+    <script src="horarios-gestao.js?v=6"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Central de Distribuição | SIGA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; color: #1e293b; }
+        header { background: #0f172a; color: #fff; display: flex; align-items: center; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
+        header h1 { font-size: 17px; margin: 0 auto 0 0; }
+        header a { color: #cbd5e1; text-decoration: none; font-size: 13px; }
+        .faixa { padding: 9px 16px; font-size: 14px; font-weight: 600; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .faixa.ativo { background: #fee2e2; color: #991b1b; }
+        .faixa.inativo { background: #e0f2fe; color: #075985; }
+        .btn { border: none; padding: 8px 14px; border-radius: 7px; font-weight: 700; cursor: pointer; font-size: 13px; }
+        .btn.vermelho { background: #b91c1c; color: #fff; } .btn.verde { background: #15803d; color: #fff; } .btn.cinza { background: #e2e8f0; color: #0f172a; } .btn.azul { background: #005088; color: #fff; }
+        .layout { display: flex; min-height: calc(100vh - 100px); }
+        nav { flex: 0 0 230px; background: #fff; border-right: 1px solid #e2e8f0; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+        nav .ano { font-size: 12px; color: #64748b; margin: 0 4px 6px; }
+        .passo { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 8px; border: 1px solid transparent; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%; }
+        .passo:hover { background: #f1f5f9; }
+        .passo.on { background: #eff6ff; border-color: #bfdbfe; }
+        .passo .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+        .passo.on .num { background: #005088; color: #fff; }
+        .passo b { display: block; font-size: 14px; }
+        .passo small { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
+        .passo small.ok { color: #15803d; } .passo small.pend { color: #b45309; } .passo small.erro { color: #b91c1c; }
+        main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .conteudo { flex: 1; padding: 14px 16px; overflow: auto; }
+        .rodape { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px; border-top: 1px solid #e2e8f0; background: #fff; }
+        iframe { width: 100%; height: calc(100vh - 175px); border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
+        .card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 12px; }
+        h2 { font-size: 17px; margin: 0 0 4px; } .sub { font-size: 13px; color: #64748b; margin: 0 0 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
+        th { background: #f8fafc; font-size: 12px; color: #475569; position: sticky; top: 0; }
+        tr.desativado td { color: #94a3b8; }
+        input, select, textarea { padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; font-size: 13px; }
+        .form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        .form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #475569; }
+        .form .largo { grid-column: span 2; }
+        .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+        .t-ok { background: #dcfce7; color: #166534; } .t-pend { background: #fef3c7; color: #92400e; } .t-erro { background: #fee2e2; color: #991b1b; } .t-neutro { background: #f1f5f9; color: #475569; }
+        .pend-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+        .abas { display: flex; gap: 6px; margin-bottom: 10px; }
+        .abas button.on { background: #005088; color: #fff; }
+        .fundo { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
+        .janela { background: #fff; border-radius: 12px; padding: 18px; width: min(520px, 100%); }
+        @media (max-width: 800px) { .layout { flex-direction: column; } nav { flex: none; flex-direction: row; overflow-x: auto; } .passo { min-width: 170px; } .form { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+<body>
+<header>
+    <h1><i class="fa-solid fa-chess-board"></i> Central de Distribuição</h1>
+    <a href="restrito.html"><i class="fa-solid fa-arrow-left"></i> Voltar ao SIGA</a>
+</header>
+<div id="faixa" class="faixa inativo">Carregando…</div>
+<div class="layout">
+    <nav id="passos" aria-label="Etapas da distribuição"></nav>
+    <main>
+        <div class="conteudo" id="conteudo"></div>
+        <div class="rodape"><button class="btn cinza" id="btn-ant" onclick="irPasso(passo - 1)"></button><button class="btn azul" id="btn-prox" onclick="irPasso(passo + 1)"></button></div>
+    </main>
+</div>
+<script>
+    const APPS_SCRIPT_URL = SIGA_CONFIG.APPS_SCRIPT_URL;
+    const esc = escaparHTML;
+    const N = window.DistribNucleo, HN = window.HorariosNucleo;
+    const PASSOS = [
+        { t: 'Professores', d: 'cadastro e edição de usuários' },
+        { t: 'Turmas e matriz', d: 'turmas do ano e aulas por série' },
+        { t: 'Distribuição', d: 'mapa de distribuição de aulas' },
+        { t: 'Horários e HA', d: 'grade das turmas e hora-atividade' },
+        { t: 'Revisar e publicar', d: 'pendências e publicação' }
+    ];
+    let sessao = null, passo = 0, modo = {}, usuarios = [], mapa = null, horarios = [], status = ['', '', '', '', ''], pendencias = [], editando = null, filtro = { texto: '', tipo: 'prof' }, subAba2 = 'matriz';
+    try { sessao = JSON.parse(sessionStorage.getItem('sgi_ccma_session') || localStorage.getItem('sgi_ccma_session') || 'null'); } catch (e) { }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        if (!sessao || !sessao.token) { location.href = 'restrito.html'; return; }
+        if ((parseInt(sessao.nivel, 10) || 0) < 4) { alert('A Central de Distribuição é só para a Direção.'); location.href = 'restrito.html'; return; }
+        const p = parseInt(new URLSearchParams(location.search).get('passo'), 10);
+        if (p >= 1 && p <= 5) passo = p - 1;
+        await recarregar();
+    });
+
+    const getJSON = async q => (await fetch(APPS_SCRIPT_URL + '?' + q)).json();
+    const postar = async corpo => (await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(corpo) })).json();
+    const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+    async function recarregar() {
+        const [m, u, d, h] = await Promise.all([
+            getJSON('aba=modo_distribuicao').catch(() => ({})),
+            getJSON('aba=usuarios').catch(() => []),
+            getJSON('aba=distrib_dados').catch(() => null),
+            getJSON('aba=horarios').catch(() => ({}))
+        ]);
+        modo = m || {}; usuarios = Array.isArray(u) ? u : [];
+        mapa = d && d.estado ? d : null;
+        horarios = (h && h.horarios) || [];
+        calcularPendencias();
+        desenharFaixa(); desenharPassos(); desenharPasso();
+    }
+
+    // ------------------------------------------------------------ cadeado
+    function desenharFaixa() {
+        const f = document.getElementById('faixa');
+        const ano = (mapa && mapa.ano) || modo.ano || '';
+        if (modo.ativo) {
+            f.className = 'faixa ativo';
+            f.innerHTML = '<i class="fa-solid fa-lock"></i> Modo Distribuição ATIVO' + (modo.previsao ? ' · previsão de liberação ' + modo.previsao.split('-').reverse().join('/') : '') +
+                ' · só a direção (nível 4) usa o SIGA; o Portal dos Pais continua normal.' +
+                '<button class="btn verde" style="margin-left:auto" onclick="encerrar()"><i class="fa-solid fa-unlock"></i> Encerrar e publicar</button>';
+        } else {
+            f.className = 'faixa inativo';
+            f.innerHTML = '<i class="fa-solid fa-lock-open"></i> Modo Distribuição desligado: todos usam o SIGA normalmente.' +
+                '<button class="btn vermelho" style="margin-left:auto" onclick="iniciar()"><i class="fa-solid fa-lock"></i> Iniciar Modo Distribuição' + (ano ? ' ' + ano : '') + '</button>';
+        }
+    }
+    function iniciar() {
+        const fundo = document.createElement('div');
+        fundo.className = 'fundo';
+        fundo.innerHTML = '<div class="janela" role="dialog" aria-modal="true" aria-label="Iniciar Modo Distribuição"><h2><i class="fa-solid fa-lock"></i> Iniciar Modo Distribuição</h2>' +
+            '<ul style="font-size:14px;line-height:1.5;padding-left:18px;">' +
+            '<li>Professores, MEIV\'s, secretaria e demais usuários <b>abaixo do nível 4</b> ficam sem acesso e veem um aviso com os horários atuais.</li>' +
+            '<li>O <b>Portal dos Pais continua funcionando</b> e mostra os horários atuais.</li>' +
+            '<li>O que você montar nos horários só aparece para todos ao clicar em <b>Encerrar e publicar</b>.</li></ul>' +
+            '<label style="font-size:13px;display:flex;flex-direction:column;gap:4px;">Previsão de liberação<input type="date" id="mdi-prev"></label>' +
+            '<p id="mdi-erro" style="color:#b91c1c;font-size:13px;min-height:16px;"></p>' +
+            '<div style="display:flex;gap:10px;justify-content:flex-end;"><button class="btn cinza" id="mdi-nao">Cancelar</button><button class="btn vermelho" id="mdi-sim">Iniciar e bloquear</button></div></div>';
+        document.body.appendChild(fundo);
+        fundo.querySelector('#mdi-nao').onclick = () => fundo.remove();
+        fundo.querySelector('#mdi-sim').onclick = async ev => {
+            ev.target.disabled = true;
+            const r = await postar({ operacao: 'MDI_INICIAR', previsao: fundo.querySelector('#mdi-prev').value, ano: mapa && mapa.ano });
+            if (r.status !== 'success') { fundo.querySelector('#mdi-erro').textContent = '❌ ' + (r.message || 'Não foi possível iniciar.'); ev.target.disabled = false; return; }
+            fundo.remove(); await recarregar();
+        };
+    }
+    async function encerrar() {
+        calcularPendencias();
+        const graves = pendencias.filter(p => p.nivel === 'erro').length;
+        if (!confirm((graves ? '⚠️ Ainda há ' + graves + ' pendência(s) grave(s) (veja "Revisar e publicar").\n\n' : '') +
+            'Encerrar o Modo Distribuição e PUBLICAR os horários montados?\n\nTodos voltam a usar o SIGA e passam a ver os novos horários.')) return;
+        const r = await postar({ operacao: 'MDI_ENCERRAR' });
+        if (r.status !== 'success') { alert('❌ ' + (r.message || 'Não foi possível encerrar.')); return; }
+        alert('✅ Horários publicados (' + r.aulasPublicadas + ' aulas). O SIGA está liberado para todos.');
+        await recarregar();
+    }
+
+    // ------------------------------------------------------------ etapas
+    function desenharPassos() {
+        const ano = (mapa && mapa.ano) || '';
+        document.getElementById('passos').innerHTML = '<div class="ano">Ano letivo ' + esc(String(ano || '—')) + '</div>' + PASSOS.map((p, i) =>
+            '<button type="button" class="passo' + (i === passo ? ' on' : '') + '" onclick="irPasso(' + i + ')"' + (i === passo ? ' aria-current="step"' : '') + '>' +
+            '<span class="num">' + (i + 1) + '</span><span><b>' + p.t + '</b><small class="' + (status[i].cls || '') + '">' + esc(status[i].txt || p.d) + '</small></span></button>').join('');
+        document.getElementById('btn-ant').textContent = passo > 0 ? '← ' + PASSOS[passo - 1].t : '';
+        document.getElementById('btn-ant').style.visibility = passo > 0 ? 'visible' : 'hidden';
+        document.getElementById('btn-prox').textContent = passo < 4 ? 'Próximo: ' + PASSOS[passo + 1].t + ' →' : '';
+        document.getElementById('btn-prox').style.visibility = passo < 4 ? 'visible' : 'hidden';
+    }
+    async function irPasso(i) {
+        if (i < 0 || i > 4) return;
+        const saindoDeIframe = passo >= 1 && passo <= 3;
+        passo = i;
+        if (saindoDeIframe || i === 4 || i === 0) { await recarregar(); return; }   // o que mudou no mapa ou na grade entra nos números
+        desenharPassos(); desenharPasso();
+    }
+    function desenharPasso() {
+        const c = document.getElementById('conteudo');
+        if (passo === 0) return desenharProfessores();
+        if (passo === 1) {
+            c.innerHTML = '<div class="abas"><button class="btn cinza' + (subAba2 === 'matriz' ? ' on' : '') + '" onclick="subAba2=\'matriz\';desenharPasso()">Turmas e matriz do mapa</button>' +
+                '<button class="btn cinza' + (subAba2 === 'robotica' ? ' on' : '') + '" onclick="subAba2=\'robotica\';desenharPasso()">Turmas de Robótica (contraturno)</button></div>' +
+                '<iframe title="Turmas e matriz" src="' + (subAba2 === 'matriz' ? 'distribuicao.html?modo=matriz' : 'contraturno.html') + '"></iframe>';
+            return;
+        }
+        if (passo === 2) { c.innerHTML = '<iframe title="Mapa de distribuição" src="distribuicao.html"></iframe>'; return; }
+        if (passo === 3) { c.innerHTML = '<iframe title="Horários" src="horarios-editor.html"></iframe>'; return; }
+        desenharRevisao();
+    }
+
+    // ------------------------------------------------------------ 1. professores
+    const SETORES = ['professores', 'direcao', 'pedagogico', 'adm', 'secretaria', 'meivs', 'funcionario'];
+    function cargaNoMapa(u) {
+        if (!mapa || !N) return null;
+        const p = (mapa.estado.professores || []).find(x => norm(x.email) === norm(u.email) || norm(x.nome) === norm(u.nome));
+        if (!p) return null;
+        const t = N.totais(mapa.estado)[p.id];
+        return { prof: p, t, sit: N.situacao(p, t) };
+    }
+    function desenharProfessores() {
+        const lista = usuarios.filter(u => {
+            if (filtro.tipo === 'prof' && !(/prof/i.test(u.setor) && (u.nivel || 0) > 0)) return false;
+            if (filtro.tipo === 'off' && (u.nivel || 0) > 0) return false;
+            if (filtro.tipo === 'todos' && false) return false;
+            return !filtro.texto || norm(u.nome + ' ' + u.email + ' ' + u.disciplinas).includes(norm(filtro.texto));
+        }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        const corSit = { erro: 't-erro', aviso: 't-pend', falta: 't-pend', ok: 't-ok', neutro: 't-neutro' };
+        document.getElementById('conteudo').innerHTML =
+            '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;"><div><h2>1. Professores</h2>' +
+            '<p class="sub">Cadastre quem chegou, atualize disciplinas e preferências e desative quem saiu (o histórico continua). Vínculo (QPM/PSS) e carga (20/40) ficam no <a href="#" onclick="abrirQuadro();return false;">Quadro de professores do mapa</a>.</p></div>' +
+            '<button class="btn verde" onclick="editarUsuario(null)"><i class="fa-solid fa-user-plus"></i> Novo usuário</button></div>' +
+            '<div id="form-usuario"></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;"><input type="search" placeholder="Buscar nome, e-mail ou disciplina" value="' + esc(filtro.texto) + '" oninput="filtro.texto=this.value;desenharProfessores();this.focus()" style="flex:1;min-width:220px;" aria-label="Buscar">' +
+            '<select onchange="filtro.tipo=this.value;desenharProfessores()" aria-label="Mostrar"><option value="prof"' + (filtro.tipo === 'prof' ? ' selected' : '') + '>Professores ativos</option><option value="todos"' + (filtro.tipo === 'todos' ? ' selected' : '') + '>Todos os usuários</option><option value="off"' + (filtro.tipo === 'off' ? ' selected' : '') + '>Desativados</option></select></div>' +
+            '<div style="overflow:auto;max-height:calc(100vh - 330px);"><table><thead><tr><th>Nome</th><th>Setor · nível</th><th>Disciplinas</th><th>Preferências</th><th>No mapa</th><th></th></tr></thead><tbody>' +
+            (lista.length ? lista.map(u => {
+                const c = cargaNoMapa(u);
+                const i = usuarios.indexOf(u);
+                return '<tr class="' + ((u.nivel || 0) === 0 ? 'desativado' : '') + '"><td><b>' + esc(u.nome) + '</b><br><small>' + esc(u.email) + '</small></td>' +
+                    '<td>' + esc(u.setor) + ' · ' + (u.nivel || 0) + '</td><td>' + (u.disciplinas ? esc(u.disciplinas) : '<span class="tag t-pend">sem disciplinas</span>') + '</td>' +
+                    '<td><small>' + esc(u.turno_pref || 'Ambos') + (/^s/i.test(u.geminadas || '') ? ' · geminadas' : '') + (u.restricoes ? ' · ' + esc(u.restricoes) : '') + '</small></td>' +
+                    '<td>' + (c ? '<small>' + esc(c.prof.vinculo || '') + (c.prof.carga ? ' ' + esc(String(c.prof.carga)) + 'h' : '') + '</small> <span class="tag ' + corSit[c.sit.nivel] + '">' + c.t.jornada + 'h' + (c.sit.texto && c.sit.nivel !== 'neutro' ? ' · ' + esc(c.sit.texto) : '') + '</span>' : '<small style="color:#94a3b8">—</small>') + '</td>' +
+                    '<td style="white-space:nowrap"><button class="btn cinza" onclick="editarUsuario(' + i + ')">Editar</button> ' +
+                    ((u.nivel || 0) > 0 ? '<button class="btn cinza" onclick="desativar(' + i + ')" title="Saiu do colégio: tira o acesso sem apagar o histórico">Desativar</button>' : '<button class="btn cinza" onclick="reativar(' + i + ')">Reativar</button>') + '</td></tr>';
+            }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:20px;">Ninguém encontrado.</td></tr>') +
+            '</tbody></table></div></div>';
+        if (editando !== null) desenharForm();
+    }
+    function editarUsuario(i) { editando = i === null ? -1 : i; desenharForm(); document.getElementById('form-usuario').scrollIntoView({ behavior: 'smooth' }); }
+    function desenharForm() {
+        const u = editando >= 0 ? usuarios[editando] : { email: '', nome: '', setor: 'professores', nivel: 2, turno_pref: 'Ambos', geminadas: 'Não', restricoes: '', disciplinas: '', max_aulas: 12, data_nasc: '' };
+        const novo = editando < 0;
+        document.getElementById('form-usuario').innerHTML = '<div style="border:1px solid #bfdbfe;background:#f8fbff;border-radius:8px;padding:12px;margin-top:10px;">' +
+            '<b>' + (novo ? 'Novo usuário' : 'Editar ' + esc(u.nome)) + '</b><div class="form" style="margin-top:10px;">' +
+            '<label class="largo">Nome completo<input id="f-nome" value="' + esc(u.nome) + '"></label>' +
+            '<label class="largo">E-mail (login)<input id="f-email" type="email" value="' + esc(u.email) + '"' + (novo ? '' : ' readonly') + '></label>' +
+            '<label>Setor<select id="f-setor">' + SETORES.map(s => '<option' + (s === u.setor ? ' selected' : '') + '>' + s + '</option>').join('') + (SETORES.includes(u.setor) ? '' : '<option selected>' + esc(u.setor) + '</option>') + '</select></label>' +
+            '<label>Nível<select id="f-nivel">' + [[1, '1 · consulta'], [2, '2 · professor'], [3, '3 · secretaria/coordenação'], [4, '4 · direção'], [0, '0 · desativado']].map(n => '<option value="' + n[0] + '"' + (n[0] === (u.nivel || 0) ? ' selected' : '') + '>' + n[1] + '</option>').join('') + '</select></label>' +
+            '<label>Turno preferido<select id="f-turno">' + ['Ambos', 'Manhã', 'Tarde'].map(t => '<option' + (t === u.turno_pref ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+            '<label>Aulas geminadas<select id="f-gem">' + ['Não', 'Sim'].map(t => '<option' + (t === u.geminadas ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+            '<label class="largo">Disciplinas (separe por vírgula)<input id="f-disc" value="' + esc(u.disciplinas) + '" placeholder="Matemática, Recomposição Matemática"></label>' +
+            '<label class="largo">Restrições<input id="f-restr" value="' + esc(u.restricoes) + '" placeholder="Não pode sexta à tarde"></label>' +
+            (novo ? '<label class="largo">Senha inicial (mín. 6)<input id="f-senha" type="text" autocomplete="new-password"></label>' : '<label class="largo">Nova senha (deixe em branco para manter)<input id="f-senha" type="text" autocomplete="new-password"></label>') +
+            '</div><p id="f-erro" style="color:#b91c1c;font-size:13px;min-height:16px;margin:8px 0;"></p>' +
+            '<div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn cinza" onclick="editando=null;document.getElementById(\'form-usuario\').innerHTML=\'\'">Cancelar</button><button class="btn verde" id="f-salvar" onclick="salvarUsuario()">Salvar</button></div></div>';
+    }
+    async function salvarUsuario() {
+        const v = id => document.getElementById(id).value.trim();
+        const erro = document.getElementById('f-erro');
+        const u = editando >= 0 ? usuarios[editando] : {};
+        const corpo = { operacao: 'USER_SALVAR', email: v('f-email').toLowerCase(), nome: v('f-nome'), setor: v('f-setor'), nivel: v('f-nivel'),
+            turno_pref: v('f-turno'), geminadas: v('f-gem'), disciplinas: v('f-disc'), restricoes: v('f-restr'),
+            max_aulas: u.max_aulas || 12, data_nasc: u.data_nasc || '', senha: v('f-senha') };
+        if (!corpo.nome || !/^[^@\s]+@[^@\s]+$/.test(corpo.email)) { erro.textContent = 'Preencha o nome e um e-mail válido.'; return; }
+        if (editando < 0 && corpo.senha.length < 6) { erro.textContent = 'Defina uma senha inicial com pelo menos 6 caracteres.'; return; }
+        if (corpo.senha && corpo.senha.length < 6) { erro.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+        if (!corpo.senha) delete corpo.senha;
+        if (editando < 0 && usuarios.some(x => norm(x.email) === corpo.email)) { erro.textContent = 'Já existe um usuário com esse e-mail.'; return; }
+        document.getElementById('f-salvar').disabled = true;
+        const r = await postar(corpo);
+        if (r.status !== 'success' && r.status !== 'updated') { erro.textContent = '❌ ' + (r.message || 'Não foi possível salvar.'); document.getElementById('f-salvar').disabled = false; return; }
+        editando = null;
+        await recarregar();
+    }
+    async function mudarNivel(i, nivel, pergunta) {
+        const u = usuarios[i];
+        if (!confirm(pergunta)) return;
+        const r = await postar({ operacao: 'USER_SALVAR', email: u.email, nome: u.nome, setor: u.setor, nivel: String(nivel), turno_pref: u.turno_pref || 'Ambos',
+            geminadas: u.geminadas || 'Não', disciplinas: u.disciplinas || '', restricoes: u.restricoes || '', max_aulas: u.max_aulas || 12, data_nasc: u.data_nasc || '' });
+        if (r.status !== 'success' && r.status !== 'updated') { alert('❌ ' + (r.message || 'Não foi possível salvar.')); return; }
+        await recarregar();
+    }
+    function desativar(i) { mudarNivel(i, 0, 'Desativar ' + usuarios[i].nome + '?\n\nA pessoa perde o acesso ao SIGA, mas os apontamentos e o histórico dela continuam.'); }
+    function reativar(i) { mudarNivel(i, 2, 'Reativar ' + usuarios[i].nome + ' com nível 2 (professor)?'); }
+    function abrirQuadro() { passo = 2; desenharPassos(); document.getElementById('conteudo').innerHTML = '<iframe title="Quadro de professores" src="distribuicao.html?quadro=1"></iframe>'; }
+
+    // ------------------------------------------------------------ 5. revisar e publicar
+    function calcularPendencias() {
+        pendencias = [];
+        const profs = usuarios.filter(u => /prof/i.test(u.setor) && (u.nivel || 0) > 0);
+        const semDisc = profs.filter(u => !u.disciplinas);
+        if (semDisc.length) pendencias.push({ passo: 0, nivel: 'aviso', txt: semDisc.length + ' professor(es) sem disciplinas no cadastro', det: semDisc.slice(0, 6).map(u => u.nome).join(', ') + (semDisc.length > 6 ? '…' : '') });
+        status[0] = { txt: profs.length + ' ativos' + (semDisc.length ? ' · ' + semDisc.length + ' sem disciplinas' : ''), cls: semDisc.length ? 'pend' : 'ok' };
+        if (!mapa) {
+            status[1] = { txt: 'mapa ainda não criado', cls: 'erro' }; status[2] = { txt: 'mapa ainda não criado', cls: 'erro' }; status[3] = { txt: '', cls: '' };
+            pendencias.push({ passo: 2, nivel: 'erro', txt: 'O mapa de distribuição do ano ainda não foi criado' });
+        } else {
+            const E = mapa.estado;
+            status[1] = { txt: (E.turmas || []).length + ' turmas no mapa', cls: 'ok' };
+            const r = N.resumoGeral ? N.resumoGeral(E) : { vagas: 0, total: 0 };
+            const tot = N.totais(E);
+            const acima = (E.professores || []).filter(p => p.ativo !== false && N.situacao(p, tot[p.id] || { jornada: 0 }).nivel === 'erro');
+            const fora = (E.professores || []).filter(p => p.ativo !== false && ['aviso', 'falta'].includes(N.situacao(p, tot[p.id] || { jornada: 0 }).nivel));
+            status[2] = { txt: (r.total - (r.vagas || 0)) + ' de ' + r.total + ' aulas atribuídas', cls: r.vagas ? 'pend' : 'ok' };
+            if (r.vagas) pendencias.push({ passo: 2, nivel: 'erro', txt: r.vagas + ' aula(s) do mapa ainda sem professor' });
+            if (acima.length) pendencias.push({ passo: 2, nivel: 'erro', txt: acima.length + ' professor(es) acima de 40h', det: acima.map(p => p.nome).join(', ') });
+            if (fora.length) pendencias.push({ passo: 2, nivel: 'aviso', txt: fora.length + ' professor(es) com carga diferente da contratada', det: fora.slice(0, 6).map(p => p.nome).join(', ') + (fora.length > 6 ? '…' : '') });
+            // horários: cada turma do mapa contra a grade montada
+            const conhecidos = [...new Set(horarios.map(h => h.disciplina).filter(Boolean))];
+            let incompletas = [], diverg = 0;
+            (E.turmas || []).forEach(t => {
+                if (/^ROB/i.test(t.codigo)) return;
+                const aulas = HN.expandirAtribuidas(HN.aulasDoMapa(E, t.codigo, conhecidos));
+                if (!aulas.length) return;
+                const g = HN.gradeVazia();
+                horarios.filter(h => String(h.turma).toUpperCase() === String(t.codigo).toUpperCase()).forEach(h => { if (g[h.dia] && g[h.dia][h.aula]) g[h.dia][h.aula] = { disciplina: h.disciplina, professor: h.professor, local: h.local }; });
+                const c = HN.compararComGrade(aulas, g);
+                if (c.faltam.length) incompletas.push(t.codigo + ' (' + c.faltam.length + ')');
+                diverg += c.divergencias.length;
+            });
+            status[3] = { txt: incompletas.length ? incompletas.length + ' turma(s) com aulas faltando' : 'todas as turmas montadas', cls: incompletas.length ? 'pend' : 'ok' };
+            if (incompletas.length) pendencias.push({ passo: 3, nivel: 'erro', txt: incompletas.length + ' turma(s) com aulas atribuídas fora da grade', det: incompletas.slice(0, 10).join(', ') + (incompletas.length > 10 ? '…' : '') });
+            if (diverg) pendencias.push({ passo: 3, nivel: 'aviso', txt: diverg + ' aula(s) na grade com professor diferente do mapa' });
+        }
+        // professor em duas turmas no mesmo horário
+        const vistos = {}, choques = new Set();
+        horarios.forEach(h => {
+            if (!h.professor) return;
+            const k = h.turno + '|' + h.dia + '|' + h.aula + '|' + norm(h.professor);
+            if (vistos[k] && vistos[k] !== h.turma) choques.add(h.professor + ' (' + h.dia + ' ' + h.aula + ')');
+            vistos[k] = h.turma;
+        });
+        if (choques.size) pendencias.push({ passo: 3, nivel: 'erro', txt: choques.size + ' choque(s) de professor em duas turmas ao mesmo tempo', det: [...choques].slice(0, 6).join(', ') });
+        const graves = pendencias.filter(p => p.nivel === 'erro').length;
+        status[4] = { txt: pendencias.length ? pendencias.length + ' pendência(s)' + (graves ? ', ' + graves + ' grave(s)' : '') : 'pronto para publicar', cls: graves ? 'erro' : (pendencias.length ? 'pend' : 'ok') };
+    }
+    function desenharRevisao() {
+        document.getElementById('conteudo').innerHTML = '<div class="card"><h2>5. Revisar e publicar</h2><p class="sub">Confira as pendências. Clique em uma para ir direto à etapa. Ao publicar, todos voltam a usar o SIGA e passam a ver os horários novos.</p>' +
+            (pendencias.length ? pendencias.map(p => '<div class="pend-item"><span><span class="tag ' + (p.nivel === 'erro' ? 't-erro' : 't-pend') + '">' + (p.nivel === 'erro' ? 'resolver' : 'conferir') + '</span> ' + esc(p.txt) +
+                (p.det ? '<br><small style="color:#64748b">' + esc(p.det) + '</small>' : '') + '</span><button class="btn cinza" onclick="irPasso(' + p.passo + ')">Ir para ' + esc(PASSOS[p.passo].t) + ' →</button></div>').join('')
+                : '<p style="color:#15803d;font-weight:700;">✅ Nenhuma pendência encontrada.</p>') +
+            '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;"><button class="btn cinza" onclick="recarregar()"><i class="fa-solid fa-rotate"></i> Atualizar</button>' +
+            (modo.ativo ? '<button class="btn verde" onclick="encerrar()"><i class="fa-solid fa-unlock"></i> Encerrar e publicar</button>' : '<span style="font-size:13px;color:#64748b;align-self:center;">O Modo Distribuição está desligado: os horários salvos já valem para todos.</span>') + '</div></div>';
+    }
+</script>
+</body>
+</html>

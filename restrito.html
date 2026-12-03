@@ -340,6 +340,11 @@
                                     <span>Distribuição de Aulas</span>
                                 </a>
 
+                                <a id="btn-central-distribuicao" href="central-distribuicao.html" class="btn-acao" style="display: none; background-color: #0f172a;">
+                                    <i class="fa-solid fa-chess-board" style="color: #eab308;"></i>
+                                    <span>Central de Distribuição</span>
+                                </a>
+
                                 <a id="btn-contraturno" href="contraturno.html" class="btn-acao" style="display: none; background-color: #4f46e5;">
                                     <i class="fa-solid fa-robot"></i>
                                     <span>Turmas de Robótica</span>
@@ -1427,7 +1432,7 @@ function aplicarControleAcesso() {
     const nivel = parseInt(usuarioLogado.nivel) || 0;
     console.log('🔐 Aplicando controle de acesso - Nível:', nivel);
     
-    const botoesNivel4 = ['btn-progressao', 'btn-gestao-horarios', 'btn-abrir-admin'];
+    const botoesNivel4 = ['btn-progressao', 'btn-gestao-horarios', 'btn-abrir-admin', 'btn-central-distribuicao'];
     botoesNivel4.forEach(id => {
         const btn = document.getElementById(id);
         if (btn) btn.style.display = nivel >= 4 ? 'flex' : 'none';
@@ -1449,6 +1454,23 @@ if (btnAvSec) btnAvSec.style.display = nivel >= 3 ? 'flex' : 'none';
         const btn = document.getElementById(id);
         if (btn) btn.style.display = 'flex';
     });
+    verificarModoDistribuicao(nivel);
+}
+
+// MODO DISTRIBUIÇÃO: abaixo do nível 4 → tela de aviso; direção → faixa no topo com atalho para a Central
+async function verificarModoDistribuicao(nivel) {
+    try {
+        const r = await (await fetch(APPS_SCRIPT_URL + '?aba=modo_distribuicao')).json();
+        if (!r || !r.ativo) return;
+        if (nivel < 4) { location.replace('aviso-distribuicao.html'); return; }
+        if (document.getElementById('faixa-modo-distribuicao')) return;
+        const f = document.createElement('div');
+        f.id = 'faixa-modo-distribuicao';
+        f.style.cssText = 'background:#fee2e2;color:#991b1b;padding:8px 14px;font-weight:600;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
+        f.innerHTML = '<i class="fa-solid fa-lock"></i> Modo Distribuição ativo: só a direção usa o SIGA' + (r.previsao ? ' (previsão ' + r.previsao.split('-').reverse().join('/') + ')' : '') +
+            '. <a href="central-distribuicao.html" style="margin-left:auto;background:#991b1b;color:#fff;padding:5px 12px;border-radius:6px;text-decoration:none;">Abrir a Central</a>';
+        document.body.prepend(f);
+    } catch (e) { /* modo-distribuicao.gs ainda não instalado */ }
 }
 
             

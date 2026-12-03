@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <script src="siga-core.js?v=15"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horários | SIGA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=18">
+    <style>
+        body { margin: 0; background: #f1f5f9; }
+        /* tela inteira: a "janela" de Gestão de Horários vira a página */
+        #modal-gestao-horarios { position: static; display: flex !important; background: none; padding: 0; min-height: 100vh; }
+        #modal-gestao-horarios > .modal-content { max-width: none !important; width: 100%; height: auto !important; min-height: 100vh; border-radius: 0; margin: 0; }
+    </style>
+</head>
+<body>
+<!-- Gestão de Horários em página própria (usada pela Central de Distribuição). Mesma lógica: horarios-gestao.js -->
+    <div class="modal-overlay" id="modal-gestao-horarios" >
+        <div class="modal-content" style="max-width: 1250px; height: 92vh; display: flex; flex-direction: column;">
+            <div class="modal-header" style="background-color: #7c3aed;">
+                <h3><i class="fa-solid fa-table"></i> Gestão de Horários</h3>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <button onclick="abrirRecursos()" title="Laboratório, tablets e disciplinas que usam cada um" style="background:#4c1d95;color:white;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;cursor:pointer;">🖥️ Recursos</button>
+                    <button onclick="salvarGradeAtual()" id="btn-salvar-grade" class="so-turma" style="background:#22c55e;color:white;border:none;padding:8px 16px;border-radius:6px;font-weight:bold;cursor:pointer;">💾 Salvar</button>
+                    
+                </div>
+            </div>
+            <div class="modal-body" style="padding: 15px; overflow-y: auto; flex: 1;">
+                <div style="display:flex;gap:6px;margin-bottom:12px;">
+                    <button id="btn-modo-turma" onclick="trocarModoGestao('turma')" style="background:#7c3aed;color:white;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;">📚 Grade das turmas</button>
+                    <button id="btn-modo-prof" onclick="trocarModoGestao('professor')" style="background:#7c3aed;color:white;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold;opacity:.55;">👩‍🏫 Professores e hora-atividade</button>
+                </div>
+                <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+                    <label class="so-turma" style="font-weight:bold;">Turma:</label>
+                    <select class="so-turma" id="gestao-turma" onchange="trocarTurmaGestao()" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;">
+                        <option value="">Carregando...</option>
+                    </select>
+                    <label class="so-prof" style="font-weight:bold;display:none;">Professor:</label>
+                    <select class="so-prof" id="gestao-professor" onchange="trocarProfessorGestao()" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;display:none;max-width:420px;">
+                        <option value="">Selecione...</option>
+                    </select>
+                    <label style="font-weight:bold;margin-left:10px;">Turno:</label>
+                    <select id="gestao-turno" onchange="carregarGradeEdicao()" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;">
+                        <option value="Manhã">Manhã</option>
+                        <option value="Tarde">Tarde</option>
+                    </select>
+                    <button onclick="autoPreencherGrade()" id="btn-auto-preencher" class="so-turma" style="background:#f59e0b;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:bold;margin-left:auto;">⚡ Auto-Preencher</button>
+                    <button onclick="limparGrade()" class="so-turma" style="background:#ef4444;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:bold;">🗑️ Limpar</button>
+                </div>
+
+                <div class="so-turma" style="display:flex;gap:15px;margin-bottom:10px;font-size:12px;flex-wrap:wrap;">
+                    <span style="color:#16a34a;">🟢 Horário vago</span>
+                    <span style="color:#ef4444;">🔴 Conflito (professor ou recurso ocupado, ou acima de 12/dia ou 40/semana com H.A.)</span>
+                    <span style="color:#d97706;">🟡 Alerta (hora-atividade, preferência, restrição)</span>
+                </div>
+
+                <div style="overflow-x:auto;" id="container-grade">
+                    <div style="text-align:center;padding:40px;color:#64748b;">
+                        <i class="fa-solid fa-hand-pointer" style="font-size:48px;display:block;margin-bottom:15px;"></i>
+                        <p>Selecione uma turma para começar a editar os horários.</p>
+                    </div>
+                </div>
+                <div id="painel-conflitos" style="margin-top:12px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="modal-recursos" onclick="if(event.target.id==='modal-recursos')this.style.display='none'">
+        <div class="modal-content" style="max-width: 900px; max-height: 90vh; display: flex; flex-direction: column;">
+            <div class="modal-header" style="background-color: #4c1d95;">
+                <h3><i class="fa-solid fa-desktop"></i> Recursos e disciplinas</h3>
+                <button onclick="document.getElementById('modal-recursos').style.display='none'" style="background:none;border:none;color:white;font-size:24px;cursor:pointer;">&times;</button>
+            </div>
+            <div class="modal-body" id="conteudo-recursos" style="padding: 18px; overflow-y: auto; flex: 1;"></div>
+            <div style="padding: 12px 18px; border-top: 1px solid #e2e8f0; text-align: right;">
+                <button onclick="salvarRecursos()" id="btn-salvar-recursos" style="background:#4c1d95;color:white;border:none;padding:10px 22px;border-radius:6px;font-weight:bold;cursor:pointer;">💾 Salvar recursos</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast-container"></div>
+    <script>
+        const APPS_SCRIPT_URL = SIGA_CONFIG.APPS_SCRIPT_URL;
+        (function () {
+            let s = null;
+            try { s = JSON.parse(sessionStorage.getItem('sgi_ccma_session') || localStorage.getItem('sgi_ccma_session') || 'null'); } catch (e) { }
+            if (!s || !s.token) { location.href = 'restrito.html'; return; }
+            if ((parseInt(s.nivel, 10) || 0) < 4) { alert('Acesso restrito à Direção.'); location.href = 'restrito.html'; }
+        })();
+        async function fetchAutenticado(url, payload) {
+            return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload || {}) });
+        }
+        function mostrarToast(mensagem, tipo) {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = 'toast ' + (tipo || 'sucesso');
+            t.textContent = mensagem;
+            c.appendChild(t);
+            setTimeout(() => { t.classList.add('fade-out'); setTimeout(() => t.remove(), 400); }, 3500);
+        }
+    </script>
+    <script src="horarios-gestao.js?v=6"></script>
+    <script>window.addEventListener('DOMContentLoaded', () => abrirGestaoHorarios());</script>
+</body>
+</html>
