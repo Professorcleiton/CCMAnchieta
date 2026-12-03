@@ -275,7 +275,7 @@
         window.addEventListener('DOMContentLoaded', carregarAgenda);
 
         // ---------------- agendamento de tablets e Chromebooks
-        const AGENDAVEL = /tablet|chromebook/i;
+        const AGENDAVEL = /tablet|chromebook|ci[eê]ncia/i;
         const QTD_PADRAO = [[/chromebook/i, 20, 'Chromebooks'], [/tablet/i, 26, 'tablets']];
         let sessaoUsuario = {};
         try { sessaoUsuario = JSON.parse(sessionStorage.getItem('sgi_ccma_session') || localStorage.getItem('sgi_ccma_session') || '{}') || {}; } catch (e) { }
@@ -284,7 +284,12 @@
         const normN = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
         const isoDe = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         const br = iso => iso.split('-').reverse().slice(0, 2).join('/');
-        function ehAgendavel(r) { return AGENDAVEL.test(r || ''); }
+        function ehAgendavel(r) {
+            const cfg = recursos.find(x => x.recurso === r) || {};
+            return AGENDAVEL.test(r || '') || /agend/i.test(cfg.obs || '');
+        }
+        /** Sala/laboratório (agenda a sala) ou carrinho de equipamentos (agenda os aparelhos)? */
+        function ehEspaco(r) { return /^lab|laborat|sala/i.test(r || '') && !/tablet|chromebook/i.test(r || ''); }
         function equipInfo(r) {
             const cfg = recursos.find(x => x.recurso === r) || {};
             const n = parseInt(String(cfg.obs || '').match(/\d+/), 10);
@@ -317,6 +322,16 @@
             document.getElementById('barra-semana').style.display = ag ? 'flex' : 'none';
             if (!ag) return;
             const e = equipInfo(recursoAtual);
+            if (ehEspaco(recursoAtual)) {
+                document.getElementById('avisos-equip').innerHTML =
+                    '<b style="font-size:16px;">⚠️ Regras de uso — ' + esc(recursoAtual) + '</b>' +
+                    '<ol style="margin:8px 0 0 20px;padding:0;">' +
+                    '<li>O uso é <b>somente com agendamento</b>, aqui na agenda, e no máximo <b>1 vez por semana por disciplina</b> em cada turma.</li>' +
+                    '<li>É <b>proibido</b> usar o laboratório ou retirar materiais e equipamentos dele no horário agendado por outro professor.</li>' +
+                    '<li>O professor agendado é o <b>único responsável</b> pelo laboratório durante a aula: <b>conferir materiais e equipamentos</b> ao entrar e ao sair, acompanhar os alunos o tempo todo e <b>deixar o laboratório limpo, organizado e fechado</b>.</li>' +
+                    '<li>Material quebrado, faltando ou acabando? <b>Comunique a coordenação imediatamente</b>.</li></ol>';
+                return;
+            }
             document.getElementById('avisos-equip').innerHTML =
                 '<b style="font-size:16px;">⚠️ Regras de uso — carrinho com ' + e.qtd + ' ' + esc(e.nome) + '</b>' +
                 '<ol style="margin:8px 0 0 20px;padding:0;">' +
@@ -384,9 +399,11 @@
                     return '<option value="' + esc(h.turma) + '"' + (usado ? ' disabled' : '') + '>' + esc(h.turma + ' · ' + h.disciplina + (gestor ? ' · ' + (h.professor || '') : '')) + (usado ? ' — já usou nesta semana (' + br(usado.data) + ')' : '') + '</option>';
                 }).join('') + '</select>' +
                 '<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:13px;line-height:1.45;">' +
-                '⚠️ É <b>proibido</b> pegar ' + esc(e.nome) + ' “emprestado” no horário de outro professor.<br>' +
-                '🔋 Você é o <b>único responsável</b> por conferir a quantidade e o estado dos ' + e.qtd + ' ' + esc(e.nome) + ' ao retirar e ao devolver, e por <b>colocar para carregar</b> ao final.</div>' +
-                '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;"><input type="checkbox" id="ag-ciente" style="margin-top:3px;"> <span>Li os avisos e assumo a responsabilidade pelo equipamento durante a minha aula.</span></label>' +
+                (ehEspaco(recursoAtual)
+                    ? '🔬 Você é o <b>único responsável</b> pelo laboratório durante a aula: conferir materiais e equipamentos ao entrar e ao sair e <b>deixar tudo limpo, organizado e fechado</b>.'
+                    : '⚠️ É <b>proibido</b> pegar ' + esc(e.nome) + ' “emprestado” no horário de outro professor.<br>' +
+                      '🔋 Você é o <b>único responsável</b> por conferir a quantidade e o estado dos ' + e.qtd + ' ' + esc(e.nome) + ' ao retirar e ao devolver, e por <b>colocar para carregar</b> ao final.') + '</div>' +
+                '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;"><input type="checkbox" id="ag-ciente" style="margin-top:3px;"> <span>Li os avisos e assumo a responsabilidade pelo ' + (ehEspaco(recursoAtual) ? 'laboratório' : 'equipamento') + ' durante a minha aula.</span></label>' +
                 '<p id="ag-erro" style="color:#b91c1c;font-size:13px;min-height:18px;margin:8px 0 0;"></p>' +
                 '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;"><button type="button" class="btn" style="background:#e2e8f0;color:#0f172a;" id="ag-cancelar">Voltar</button>' +
                 '<button type="button" class="btn" style="background:#16a34a;color:#fff;" id="ag-confirmar">Confirmar agendamento</button></div></div>';
@@ -408,7 +425,9 @@
                     fechar();
                     await carregarAgendamentos();
                     renderizarGrade();
-                    alert('✅ Agendado: ' + recursoAtual + ' para ' + sel.value + ' · ' + (r.disciplina || '') + ' em ' + br(iso) + ', ' + aula + ' aula.\n\nLembre-se: confira a quantidade e o estado ao retirar e ao devolver, e coloque para carregar ao final.');
+                    alert('✅ Agendado: ' + recursoAtual + ' para ' + sel.value + ' · ' + (r.disciplina || '') + ' em ' + br(iso) + ', ' + aula + ' aula.\n\n' + (ehEspaco(recursoAtual)
+                        ? 'Lembre-se: confira materiais e equipamentos ao entrar e ao sair e deixe o laboratório limpo, organizado e fechado.'
+                        : 'Lembre-se: confira a quantidade e o estado ao retirar e ao devolver, e coloque para carregar ao final.'));
                 } catch (e2) { erro.textContent = '❌ ' + e2.message; ev.target.disabled = false; ev.target.textContent = 'Confirmar agendamento'; }
             };
         }

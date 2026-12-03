@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- *  SIGA — Agendamento de equipamentos (carrinho de tablets, Chromebooks)
+ *  SIGA — Agendamento de equipamentos e espaços (tablets, Chromebooks, Lab. de Ciências)
  * =====================================================================
  *  O professor agenda o carrinho para uma aula DELE (turma e disciplina da
  *  grade, naquele dia e horário), numa data, quando o carrinho está livre.
@@ -30,7 +30,8 @@ var AGE_CONFIG = {
   LIMITE_SEMANA: 1,
   DIAS_A_FRENTE: 60,
   DIAS: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
-  AGENDAVEIS: /tablet|chromebook/
+  // agendável pelo nome, ou com "agendar" na observação do recurso (aba Recursos)
+  AGENDAVEIS: /tablet|chromebook|ciencia/
 };
 
 function AGE_txt_(v) { return String(v === null || v === undefined ? '' : v).trim(); }
@@ -38,7 +39,7 @@ function AGE_norm_(s) {
   return AGE_txt_(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 /** Equipamento que se agenda por data (carrinho de tablets, Chromebooks), não fica fixo na grade. */
-function AGE_agendavel_(recurso) { return AGE_CONFIG.AGENDAVEIS.test(AGE_norm_(recurso)); }
+function AGE_agendavel_(recurso, obs) { return AGE_CONFIG.AGENDAVEIS.test(AGE_norm_(recurso)) || /agend/.test(AGE_norm_(obs)); }
 
 /** "2027-03-08" → Date (meio-dia, para não mudar de dia com o fuso). */
 function AGE_data_(s) {
@@ -107,10 +108,11 @@ function AGE_reservar_(sessao, corpo) {
   if ((data - hoje) / 86400000 > AGE_CONFIG.DIAS_A_FRENTE) return { status: 'error', message: 'Agende com no máximo ' + AGE_CONFIG.DIAS_A_FRENTE + ' dias de antecedência.' };
   var turno = AGE_txt_(corpo.turno), aula = AGE_txt_(corpo.aula), turma = AGE_txt_(corpo.turma).toUpperCase();
   var recurso = AGE_txt_(corpo.recurso);
-  if (!AGE_agendavel_(recurso)) return { status: 'error', message: 'Este equipamento não é agendável.' };
   var recursos = (typeof HOR_lerRecursos_ === 'function') ? HOR_lerRecursos_().recursos : [];
-  var nomeRec = recursos.map(function (r) { return AGE_txt_(r.recurso); }).filter(function (r) { return AGE_norm_(r) === AGE_norm_(recurso); })[0];
-  if (!nomeRec) return { status: 'error', message: 'Equipamento não cadastrado em Recursos.' };
+  var cad = recursos.filter(function (r) { return AGE_norm_(r.recurso) === AGE_norm_(recurso); })[0];
+  if (!cad) return { status: 'error', message: 'Equipamento não cadastrado em Recursos.' };
+  var nomeRec = AGE_txt_(cad.recurso);
+  if (!AGE_agendavel_(nomeRec, cad.obs)) return { status: 'error', message: 'Este recurso não é agendável.' };
 
   // a aula: tem de existir na grade; professor comum só agenda a PRÓPRIA aula
   var aulaGrade = null, usoFixo = null;

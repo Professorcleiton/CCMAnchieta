@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v32'; // v32: agendamento de tablets e Chromebooks
+const CACHE_NAME = 'siga-cache-v33'; // v33: agendamento do Lab. de Ciências
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
