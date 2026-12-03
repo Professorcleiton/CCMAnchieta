@@ -666,7 +666,7 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
 }
 // ---------------- Agendamento de tablets e Chromebooks (agendamentos.gs)
 {
-  assert.strictEqual(P({operacao:'RECURSOS_SALVAR',token:tdir,recursos:[{recurso:'Lab. Informática',simultaneas:1},{recurso:'Tablets',simultaneas:1,obs:'26 tablets'},{recurso:'Chromebooks',simultaneas:1,obs:'20'}],disciplinas:[]}).status,'success');
+  assert.strictEqual(P({operacao:'RECURSOS_SALVAR',token:tdir,recursos:[{recurso:'Lab. Informática',simultaneas:1},{recurso:'Tablets',simultaneas:1,obs:'26 tablets'},{recurso:'Chromebooks',simultaneas:1,obs:'20'},{recurso:'Laboratório de Ciências',simultaneas:1,obs:''},{recurso:'Sala de Vídeo',simultaneas:1,obs:'agendar'}],disciplinas:[]}).status,'success');
   const dia0=new Date(); dia0.setHours(12,0,0,0);
   const prox=(dow)=>{ const d=new Date(dia0); d.setDate(d.getDate()+7+((dow-d.getDay()+7)%7)); return d; };  // semana que vem
   const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -699,6 +699,10 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert.strictEqual(G({aba:'agendamentos',de:ter,ate:qua,token:tAna}).agendamentos.length,1);
   assert.strictEqual(R({data:qua,aula:'1ª',turma:'6A'}).status,'success','depois de cancelar, pode agendar outro dia');
   assert.strictEqual(S.Agendamentos_Equipamentos.rows.filter(r=>r[10]==='CANCELADO').length,1);
+  // Laboratório de Ciências (pelo nome) e outro espaço marcado "agendar" na observação
+  assert.strictEqual(R({data:ter,aula:'2ª',turma:'6A',recurso:'Laboratório de Ciências'}).status,'success','lab de ciências é agendável');
+  const LC=R({data:qua,aula:'1ª',turma:'6A',recurso:'Laboratório de Ciências'}); assert.strictEqual(LC.status,'error'); assert(/Limite/.test(LC.message),'limite semanal também no lab');
+  assert.strictEqual(R({data:ter,aula:'2ª',turma:'6A',recurso:'Sala de Vídeo'}).status,'success','agendável pela observação');
   console.log('✔ agendamento de tablets e Chromebooks');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');
