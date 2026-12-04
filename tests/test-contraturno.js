@@ -68,3 +68,11 @@ assert.strictEqual(cortado.confianca, 'exato'); assert.strictEqual(cortado.ofici
 const itens = [{ str: '1', x: 300, y: 500 }, { str: 'ANA BEATRIZ DOS SANTOS', x: 40, y: 500.6 }, { str: 'Nº', x: 300, y: 520 }, { str: 'NOME DO ALUNO', x: 40, y: 520 }];
 assert.strictEqual(N.linhasDoPdf(itens), 'NOME DO ALUNO Nº\nANA BEATRIZ DOS SANTOS 1');
 console.log('CONTRATURNO: TODOS OS TESTES PASSARAM');
+{
+    const N = require('../contraturno-nucleo.js');
+    const assert = require('assert');
+    assert(N.ehSRM('SRM-M1') && !N.ehSRM('ROB-2A-M'));
+    assert.strictEqual(N.rotulo('SRM-T2'), 'Sala de Recursos Tarde 2');
+    assert.strictEqual(N.destinoSugerido('SRM-M1'), 'SRM-M1');
+    console.log('✔ Sala de Recursos no núcleo');
+}

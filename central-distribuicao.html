@@ -5,7 +5,7 @@
     <script src="siga-core.js?v=15"></script>
     <script src="distribuicao-nucleo.js?v=2"></script>
     <script src="calendario.js?v=1"></script>
-    <script src="horarios-gestao.js?v=6"></script>
+    <script src="horarios-gestao.js?v=7"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Central de Distribuição | SIGA</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -104,6 +104,14 @@
         modo = m || {}; usuarios = Array.isArray(u) ? u : [];
         mapa = d && d.estado ? d : null;
         horarios = (h && h.horarios) || [];
+        // PAEE do ano que está sendo montado + lista de alunos para escolher
+        const anoP = (mapa && mapa.ano) || '';
+        const [at, al] = await Promise.all([
+            getJSON('aba=atendimentos' + (anoP ? '&ano=' + anoP : '')).catch(() => null),
+            alunosCad.length ? Promise.resolve(null) : getJSON('aba=alunos').catch(() => null)
+        ]);
+        paee = (at && at.paee) || [];
+        if (Array.isArray(al)) alunosCad = al.map(x => ({ nome: x.nome, turma: x.turma_codigo || x.turma })).filter(x => x.nome);
         calcularPendencias();
         desenharFaixa(); desenharPassos(); desenharPasso();
     }
@@ -186,7 +194,7 @@
         if (passo === 0) return desenharProfessores();
         if (passo === 1) {
             c.innerHTML = '<div class="abas"><button class="btn cinza' + (subAba2 === 'matriz' ? ' on' : '') + '" onclick="subAba2=\'matriz\';desenharPasso()">Turmas e matriz do mapa</button>' +
-                '<button class="btn cinza' + (subAba2 === 'robotica' ? ' on' : '') + '" onclick="subAba2=\'robotica\';desenharPasso()">Turmas de Robótica (contraturno)</button></div>' +
+                '<button class="btn cinza' + (subAba2 === 'robotica' ? ' on' : '') + '" onclick="subAba2=\'robotica\';desenharPasso()">Robótica e Sala de Recursos (contraturno)</button></div>' +
                 '<iframe title="Turmas e matriz" src="' + (subAba2 === 'matriz' ? 'distribuicao.html?modo=matriz' : 'contraturno.html') + '"></iframe>';
             return;
         }
@@ -196,6 +204,9 @@
     }
 
     // ------------------------------------------------------------ 1. professores
+    let paee = [], alunosCad = [];
+    const ehPAEE = discs => separarDisciplinas(discs).some(d => /^paee$/i.test(d));
+    const paeeDe = (email, turno) => paee.find(x => x.professor === norm(email) && x.turno === turno);
     const SETORES = ['professores', 'direcao', 'pedagogico', 'adm', 'secretaria', 'meivs', 'funcionario'];
     function cargaNoMapa(u) {
         if (!mapa || !N) return null;
@@ -225,7 +236,8 @@
                 const c = cargaNoMapa(u);
                 const i = usuarios.indexOf(u);
                 return '<tr class="' + ((u.nivel || 0) === 0 ? 'desativado' : '') + '"><td><b>' + esc(u.nome) + '</b><br><small>' + esc(u.email) + '</small></td>' +
-                    '<td>' + esc(u.setor) + ' · ' + (u.nivel || 0) + '</td><td>' + (u.disciplinas ? esc(u.disciplinas) : '<span class="tag t-pend">sem disciplinas</span>') + '</td>' +
+                    '<td>' + esc(u.setor) + ' · ' + (u.nivel || 0) + '</td><td>' + (u.disciplinas ? esc(u.disciplinas) : '<span class="tag t-pend">sem disciplinas</span>') +
+                    (ehPAEE(u.disciplinas) ? '<br><small>🤝 ' + ['Manhã', 'Tarde'].map(t => { const v = paeeDe(u.email, t); return t + ': ' + (v ? esc(v.turma || 'aluno definido') : '<span style="color:#b45309">sem aluno</span>'); }).join(' · ') + '</small>' : '') + '</td>' +
                     '<td><small>' + esc(u.turno_pref || 'Ambos') + (/^s/i.test(u.geminadas || '') ? ' · geminadas' : '') + (u.restricoes ? ' · ' + esc(u.restricoes) : '') + '</small></td>' +
                     '<td>' + (c ? '<small>' + esc(c.prof.vinculo || '') + (c.prof.carga ? ' ' + esc(String(c.prof.carga)) + 'h' : '') + '</small> <span class="tag ' + corSit[c.sit.nivel] + '">' + c.t.jornada + 'h' + (c.sit.texto && c.sit.nivel !== 'neutro' ? ' · ' + esc(c.sit.texto) : '') + '</span>' : '<small style="color:#94a3b8">—</small>') + '</td>' +
                     '<td style="white-space:nowrap"><button class="btn cinza" onclick="editarUsuario(' + i + ')">Editar</button> ' +
@@ -247,13 +259,29 @@
             '<label>Turno preferido<select id="f-turno">' + ['Ambos', 'Manhã', 'Tarde'].map(t => '<option' + (t === u.turno_pref ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
             '<label>Aulas geminadas<select id="f-gem">' + ['Não', 'Sim'].map(t => '<option' + (t === u.geminadas ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
             '<div style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569;"><span>Disciplinas que leciona</span><div id="f-disc"></div></div>' +
+            '<div id="f-paee" style="grid-column:1/-1;"></div>' +
             '<label class="largo">Restrições<input id="f-restr" value="' + esc(u.restricoes) + '" placeholder="Não pode sexta à tarde"></label>' +
             (novo ? '<label class="largo">Senha inicial (mín. 6)<input id="f-senha" type="text" autocomplete="new-password"></label>' : '<label class="largo">Nova senha (deixe em branco para manter)<input id="f-senha" type="text" autocomplete="new-password"></label>') +
             '</div><p id="f-erro" style="color:#b91c1c;font-size:13px;min-height:16px;margin:8px 0;"></p>' +
             '<div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn cinza" onclick="editando=null;document.getElementById(\'form-usuario\').innerHTML=\'\'">Cancelar</button><button class="btn verde" id="f-salvar" onclick="salvarUsuario()">Salvar</button></div></div>';
         discSel = separarDisciplinas(u.disciplinas);
         discBusca = '';
+        paeeForm = { Manhã: (paeeDe(u.email, 'Manhã') || {}).aluno || '', Tarde: (paeeDe(u.email, 'Tarde') || {}).aluno || '' };
         desenharSeletorDisc();
+    }
+
+    // PAEE: um aluno por período, acompanhado em todas as aulas (sem laudo/diagnóstico)
+    let paeeForm = { Manhã: '', Tarde: '' };
+    function desenharPAEE() {
+        const box = document.getElementById('f-paee');
+        if (!box) return;
+        if (!discSel.some(d => /^paee$/i.test(d))) { box.innerHTML = ''; return; }
+        box.innerHTML = '<div style="border:1px solid #99f6e4;background:#f0fdfa;border-radius:8px;padding:10px;font-size:12px;color:#134e4a;">' +
+            '<b>🤝 PAEE · aluno acompanhado</b> (um por período, em todas as aulas da turma dele). Não registre laudo nem diagnóstico. Só a direção, a coordenação e o próprio professor veem.' +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">' + ['Manhã', 'Tarde'].map(t =>
+                '<label style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:4px;">' + t +
+                '<input list="lista-alunos-cad" data-t="' + t + '" value="' + esc(paeeForm[t]) + '" placeholder="Nenhum aluno neste período" oninput="paeeForm[this.dataset.t]=this.value.trim()"></label>').join('') + '</div></div>' +
+            '<datalist id="lista-alunos-cad">' + alunosCad.map(a => '<option value="' + esc(a.nome) + '">' + esc(a.turma || '') + '</option>').join('') + '</datalist>';
     }
 
     // ------------------------------------------------------------ seletor de disciplinas
@@ -267,6 +295,7 @@
         daGrade.forEach(add);
         if (mapa && HN) (mapa.estado.disciplinas || []).forEach(d => add(HN.nomeNaGrade(d.nome, daGrade)));
         usuarios.forEach(x => separarDisciplinas(x.disciplinas).forEach(add));
+        ['PAEE', 'Sala de Recursos'].forEach(add);   // atendimento educacional especializado
         return Object.values(porChave).sort((a, b) => a.localeCompare(b, 'pt-BR'));
     }
     function desenharSeletorDisc() {
@@ -286,6 +315,7 @@
             vis.map(d => { const on = marcadas.has(norm(d)); return '<button type="button" aria-pressed="' + on + '" data-d="' + esc(d) + '" onclick="alternarDisc(this.dataset.d)" style="border:1px solid ' + (on ? '#15803d' : '#cbd5e1') + ';background:' + (on ? '#dcfce7' : '#fff') + ';border-radius:16px;padding:5px 12px;font-size:12px;cursor:pointer;">' + (on ? '✓ ' : '') + esc(d) + '</button>'; }).join('') +
             (nova ? '<button type="button" data-d="' + esc(discBusca.trim()) + '" onclick="alternarDisc(this.dataset.d)" style="border:1px dashed #005088;background:#eff6ff;color:#005088;border-radius:16px;padding:5px 12px;font-size:12px;cursor:pointer;">➕ Adicionar “' + esc(discBusca.trim()) + '”</button>' : '') +
             (!vis.length && !nova ? '<span style="color:#64748b;">Nenhuma disciplina encontrada.</span>' : '') + '</div>';
+        desenharPAEE();
         const b = document.getElementById('f-disc-busca');
         if (b && discBusca) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
     }
@@ -365,6 +395,15 @@
         document.getElementById('f-salvar').disabled = true;
         const r = await postar(corpo);
         if (r.status !== 'success' && r.status !== 'updated') { erro.textContent = '❌ ' + (r.message || 'Não foi possível salvar.'); document.getElementById('f-salvar').disabled = false; return; }
+        // vínculo PAEE ↔ aluno (só grava o que mudou)
+        const ehP = discSel.some(d => /^paee$/i.test(d));
+        for (const t of ['Manhã', 'Tarde']) {
+            const antes = (paeeDe(corpo.email, t) || {}).aluno || '';
+            const depois = ehP ? paeeForm[t] : '';
+            if (norm(antes) === norm(depois)) continue;
+            const rp = await postar({ operacao: 'ATD_PAEE_SALVAR', ano: (mapa && mapa.ano) || '', professor: corpo.email, turno: t, aluno: depois });
+            if (rp.status !== 'success') { erro.textContent = '⚠️ Usuário salvo, mas o aluno do PAEE (' + t + ') não: ' + (rp.message || 'erro'); document.getElementById('f-salvar').disabled = false; return; }
+        }
         editando = null;
         await recarregar();
     }

@@ -254,4 +254,24 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     assert.strictEqual(gi.Segunda['1ª'].disciplina, '', 'não altera a grade original');
     console.log('✔ atribuição do mapa → horário (bandeja, divergências, dois laboratórios)');
 }
+{
+    // Sala de Recursos (grupos SRM) e PAEE
+    const cfgS = H.comLabRobotica({ recursos: [{ recurso: 'Lab. Informática', simultaneas: 1 }], disciplinas: [] });
+    assert(H.ehContraturno('SRM-T1') && H.ehSRM('srm-m2') && !H.ehSRM('ROB-2A-M'));
+    assert.strictEqual(H.turnoContraturno('SRM-M1'), 'Manhã'); assert.strictEqual(H.turnoContraturno('SRM-T2'), 'Tarde');
+    assert.strictEqual(H.recursoDoLocal('Sala de Recursos', cfgS.recursos), 'Sala de Recursos');
+    assert.strictEqual(H.recursoDoLocal('Sala 12', cfgS.recursos), '', 'sala comum continua sem recurso');
+    const a1 = H.aulasContraturno({ codigo: 'SRM-T1', aulas: 2, professor: 'Lia' }, cfgS);
+    assert(a1.every(a => a.disciplina === 'Sala de Recursos' && a.local === 'Sala de Recursos'));
+    const r1 = H.distribuirAulas(a1, { turma: 'SRM-T1', turno: 'Tarde', outras: [], todasDoProfessor: [], cfg: cfgS, professores: [{ nome: 'Lia', geminadas: 'Sim' }], horasAtividade: [] });
+    const ocup = []; H.DIAS.forEach(d => H.AULAS.forEach(a => { const c = r1.grade[d][a]; if (c.disciplina) ocup.push({ turno: 'Tarde', turma: 'SRM-T1', dia: d, aula: a, disciplina: c.disciplina, professor: c.professor, local: c.local }); }));
+    const r2 = H.distribuirAulas(H.aulasContraturno({ codigo: 'SRM-T2', aulas: 2, professor: 'Bia' }, cfgS), { turma: 'SRM-T2', turno: 'Tarde', outras: ocup, todasDoProfessor: ocup, cfg: cfgS, professores: [{ nome: 'Bia', geminadas: 'Sim' }], horasAtividade: [] });
+    H.DIAS.forEach(d => H.AULAS.forEach(a => assert(!(r2.grade[d][a].disciplina && ocup.some(o => o.dia === d && o.aula === a)), 'uma turma por vez na Sala de Recursos')));
+    const g = H.gradeVazia();
+    g.Segunda['1ª'] = { disciplina: 'Matemática', professor: 'Ana', local: '', professor_apoio: '' };
+    g.Segunda['2ª'] = { disciplina: 'Arte', professor: 'Rui', local: '', professor_apoio: 'Outro' };
+    assert.strictEqual(H.colocarApoioEmTodas(g, 'Paula'), 1);
+    assert.strictEqual(g.Segunda['1ª'].professor_apoio, 'Paula'); assert.strictEqual(g.Segunda['2ª'].professor_apoio, 'Outro'); assert.strictEqual(g.Terça['1ª'].professor_apoio, '');
+    console.log('✔ Sala de Recursos (uma turma por vez) e PAEE como apoio');
+}
 console.log('HORÁRIOS: TODOS OS TESTES PASSARAM —', escola.length, 'aulas distribuídas sem conflito');

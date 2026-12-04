@@ -91,6 +91,11 @@ function HOR_lerRecursos_() {
   if (!labRob) { labRob = { recurso: 'Lab. Robótica', simultaneas: 1, obs: 'Turmas de robótica do contraturno' }; listaR = listaR.concat([labRob]); }
   if (!listaD.some(function (d) { return HOR_norm_(d.disciplina) === HOR_norm_('Robótica (contraturno)'); }))
     listaD = listaD.concat([{ disciplina: 'Robótica (contraturno)', recurso: labRob.recurso, aulas: 'Todas', series: '' }]);
+  // Sala de Recursos Multifuncionais (grupos do contraturno): uma turma por vez
+  var salaRec = listaR.filter(function (r) { return HOR_norm_(r.recurso).indexOf('sala de recurso') === 0; })[0];
+  if (!salaRec) { salaRec = { recurso: 'Sala de Recursos', simultaneas: 1, obs: 'Atendimento em grupo no contraturno' }; listaR = listaR.concat([salaRec]); }
+  if (!listaD.some(function (d) { return HOR_norm_(d.disciplina) === HOR_norm_('Sala de Recursos'); }))
+    listaD = listaD.concat([{ disciplina: 'Sala de Recursos', recurso: salaRec.recurso, aulas: 'Todas', series: '' }]);
   return {
     status: 'success',
     padrao: !abaR && !abaD,
@@ -164,7 +169,12 @@ function HOR_norm_(s) {
 /** Qual recurso uma célula ocupa ('' = sala comum), pelo texto do "local". */
 function HOR_recursoDoLocal_(local, recursos) {
   var l = HOR_norm_(local);
-  if (!l || l.indexOf('sala') === 0) return '';
+  if (!l) return '';
+  if (l.indexOf('sala de recurso') === 0) {
+    for (var s = 0; s < recursos.length; s++) if (HOR_norm_(recursos[s].recurso).indexOf('sala de recurso') === 0) return recursos[s].recurso;
+    return '';
+  }
+  if (l.indexOf('sala') === 0) return '';
   for (var i = 0; i < recursos.length; i++) {
     if (HOR_norm_(recursos[i].recurso) === l) return recursos[i].recurso;
   }
