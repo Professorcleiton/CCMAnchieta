@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
+    <script src="calendario.js?v=1"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agenda do Laboratório - SIGA Anchieta</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -304,6 +305,7 @@
         }
         async function carregarAgendamentos() {
             const dias = diasDaSemana();
+            if (typeof SIGACalendario !== 'undefined') await Promise.all([...new Set(dias.map(d => parseInt(d.iso, 10)))].map(a => SIGACalendario.carregar(a)));
             try {
                 const r = await (await fetch(APPS_SCRIPT_URL + '?aba=agendamentos&de=' + dias[0].iso + '&ate=' + dias[4].iso)).json();
                 if (r.status === 'success') { agendamentos = r.agendamentos || []; if (r.hoje) hojeISO = r.hoje; }
@@ -355,7 +357,13 @@
             const meus = agendamentos.filter(a => a.recurso === recursoAtual && a.turno === turnoAtual);
             let livres = 0;
             let html = '<table class="grade-table"><thead><tr><th>Horário</th>';
-            dias.forEach(d => { html += '<th>' + d.dia + '<br><small style="font-weight:normal;">' + br(d.iso) + '</small></th>'; });
+            const naoLetivo = {};
+            dias.forEach(d => {
+                const info = typeof SIGACalendario !== 'undefined' ? SIGACalendario.infoDia(d.iso) : { letivo: true };
+                if (!info.letivo) naoLetivo[d.iso] = info;
+                html += '<th>' + d.dia + '<br><small style="font-weight:normal;">' + br(d.iso) + '</small>' +
+                    (info.letivo ? '' : '<br><small style="display:inline-block;margin-top:3px;background:#fee2e2;color:#991b1b;border-radius:8px;padding:1px 6px;font-weight:600;">' + esc(info.rotulo || 'Sem aula') + '</small>') + '</th>';
+            });
             html += '</tr></thead><tbody>';
             H.AULAS.forEach((aula, index) => {
                 html += '<tr><td class="horario-col">' + aula + '<br><small>' + horarios[index] + '</small></td>';
@@ -363,7 +371,10 @@
                     const fixo = fixos.find(h => h.dia === d.dia && h.aula === aula);
                     const ag = meus.find(a => a.data === d.iso && a.aula === aula);
                     const passou = d.iso < hojeISO;
-                    if (fixo) {
+                    const nl = naoLetivo[d.iso];
+                    if (nl) {
+                        html += '<td style="background:#fef2f2;color:#991b1b;font-size:12px;">🚫 ' + esc(nl.nome || nl.rotulo) + '</td>';
+                    } else if (fixo) {
                         html += '<td class="lab-info"><span class="icone-lab">Aula fixa</span><span class="celula-turma">' + esc(fixo.turma) + '</span><span class="celula-disciplina">' + esc(fixo.disciplina || '') + '</span><span class="celula-professor">👨‍🏫 ' + esc(fixo.professor || '—') + '</span></td>';
                     } else if (ag) {
                         html += '<td class="ocupado"><span class="icone-lab">📅 Agendado</span><span class="celula-turma">' + esc(ag.turma) + '</span><span class="celula-disciplina">' + esc(ag.disciplina) + '</span><span class="celula-professor">👨‍🏫 ' + esc(ag.professor) + '</span>' +

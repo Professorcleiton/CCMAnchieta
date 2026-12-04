@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
     <script src="distribuicao-nucleo.js?v=2"></script>
+    <script src="calendario.js?v=1"></script>
     <script src="horarios-gestao.js?v=6"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Central de Distribuição | SIGA</title>
@@ -134,6 +135,15 @@
             '<p id="mdi-erro" style="color:#b91c1c;font-size:13px;min-height:16px;"></p>' +
             '<div style="display:flex;gap:10px;justify-content:flex-end;"><button class="btn cinza" id="mdi-nao">Cancelar</button><button class="btn vermelho" id="mdi-sim">Iniciar e bloquear</button></div></div>';
         document.body.appendChild(fundo);
+        // sugestão: o primeiro dia de Estudo e Planejamento do ano letivo seguinte (quando os professores precisam dos horários)
+        if (typeof SIGACalendario !== 'undefined') {
+            const hoje = SIGACalendario.hojeISO(), ano = (mapa && mapa.ano) || parseInt(hoje, 10) + 1;
+            SIGACalendario.carregar(ano).then(cal => {
+                const p = cal && (cal.dias || []).find(d => d.tipo === 'planejamento' && d.data >= hoje);
+                const campo = fundo.querySelector('#mdi-prev');
+                if (p && campo && !campo.value) { campo.value = p.data; campo.insertAdjacentHTML('afterend', '<small style="color:#64748b;">Sugestão: ' + p.data.split('-').reverse().join('/') + ', primeiro dia de Estudo e Planejamento.</small>'); }
+            });
+        }
         fundo.querySelector('#mdi-nao').onclick = () => fundo.remove();
         fundo.querySelector('#mdi-sim').onclick = async ev => {
             ev.target.disabled = true;

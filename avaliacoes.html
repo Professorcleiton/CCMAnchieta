@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
+    <script src="calendario.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Criar Avaliação — SIGA CCM Anchieta</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -201,7 +202,8 @@
         </div>
         <div class="form-group">
           <label>Data da Prova</label>
-          <input type="date" id="dataProva" required>
+          <input type="date" id="dataProva" required onchange="conferirDataProva()">
+          <small id="avisoDataProva" style="display:block;margin-top:4px;font-size:12px;"></small>
         </div>
         <div class="form-group">
           <label>Valor da Avaliação</label>
@@ -337,7 +339,40 @@
       });
 
       document.getElementById('dataProva').value = new Date().toISOString().split('T')[0];
+      // calendário escolar: abre no trimestre de hoje e confere a data da prova
+      SIGACalendario.carregar().then(cal => {
+        if (!cal) return;
+        const t = SIGACalendario.trimestrePara(SIGACalendario.hojeISO());
+        const sel = document.getElementById('selectTrimestre');
+        if (t && !sel.dataset.editando) { sel.value = t + 'º'; sel.dispatchEvent(new Event('change')); }
+        conferirDataProva();
+      });
+      document.getElementById('selectTrimestre').addEventListener('change', conferirDataProva);
     });
+
+    /** Data da prova em dia não letivo (feriado, recesso, planejamento) ou fora do trimestre escolhido. */
+    function conferirDataProva() {
+      const el = document.getElementById('avisoDataProva');
+      const iso = document.getElementById('dataProva').value;
+      if (!el || !iso || typeof SIGACalendario === 'undefined') return { ok: true };
+      const info = SIGACalendario.infoDia(iso);
+      if (info.semCalendario) { el.textContent = ''; return { ok: true }; }
+      const br = iso.split('-').reverse().join('/');
+      if (!info.letivo) {
+        el.style.color = '#b91c1c';
+        el.textContent = '⛔ ' + br + ' não é dia letivo: ' + (info.rotulo ? info.rotulo + ' — ' : '') + info.nome + '.';
+        return { ok: false, motivo: el.textContent };
+      }
+      const escolhido = parseInt(document.getElementById('selectTrimestre').value, 10);
+      if (info.trimestre && escolhido && info.trimestre !== escolhido) {
+        el.style.color = '#b45309';
+        el.textContent = '⚠️ ' + br + ' é do ' + info.trimestre + 'º trimestre, mas a avaliação está marcada no ' + escolhido + 'º.';
+        return { ok: true, aviso: el.textContent };
+      }
+      el.style.color = '#15803d';
+      el.textContent = info.trimestre ? '✓ Dia letivo do ' + info.trimestre + 'º trimestre.' : '✓ Dia letivo.';
+      return { ok: true };
+    }
 
     function toast(msg, tipo) {
       const t = document.getElementById('toast');
@@ -448,6 +483,9 @@
       if (!turma) return toast('Selecione a turma.', 'erro');
       if (!trimestre) return toast('Selecione o trimestre.', 'erro');
       if (!valorProva) return toast('Informe o valor da avaliação.', 'erro');
+      const conferencia = conferirDataProva();
+      if (!conferencia.ok) return toast(conferencia.motivo + ' Escolha outra data.', 'erro');
+      if (conferencia.aviso && !confirm(conferencia.aviso + '\n\nEnviar mesmo assim?')) return;
       if (!conteudoHTML || conteudoHTML.length < 10) return toast('Digite o conteúdo da avaliação.', 'erro');
 
       if (statusEnvio === 'Pendente' && (!qtdCopias || qtdCopias < 1)) {
@@ -675,7 +713,9 @@ ${paginasHTML}
       document.getElementById('selectDisciplina').value = r.disciplina;
       document.getElementById('selectTurma').value = r.turma;
       document.getElementById('selectTrimestre').value = r.trimestre;
+      document.getElementById('selectTrimestre').dataset.editando = '1';
       document.getElementById('dataProva').value = r.dataProva;
+      conferirDataProva();
       document.getElementById('valorProva').value = r.valor;
       document.getElementById('qtdCopias').value = r.qtdCopias;
       document.getElementById('observacoes').value = (r.observacoes || '').replace('[PERSONALIZADA] ', '');

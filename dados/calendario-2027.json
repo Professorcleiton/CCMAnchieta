@@ -1,0 +1,326 @@
+{
+ "ano": 2027,
+ "fonte": "Resolução n.º 5.118/2026 – GS/SEED (anexo: Calendário Escolar 2027). Feriados municipais de Cruzeiro do Oeste incluídos pela escola.",
+ "inicioAulas": "2027-02-04",
+ "fimAulas": "2027-12-22",
+ "diasLetivos": 201,
+ "trimestres": [
+  {
+   "n": 1,
+   "inicio": "2027-02-04",
+   "fim": "2027-05-10",
+   "diasLetivos": 62
+  },
+  {
+   "n": 2,
+   "inicio": "2027-05-12",
+   "fim": "2027-09-10",
+   "diasLetivos": 72
+  },
+  {
+   "n": 3,
+   "inicio": "2027-09-13",
+   "fim": "2027-12-22",
+   "diasLetivos": 67
+  }
+ ],
+ "dias": [
+  {
+   "data": "2027-01-01",
+   "tipo": "feriado",
+   "nome": "Ano Novo"
+  },
+  {
+   "data": "2027-01-22",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-23",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-24",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-25",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-26",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-27",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-28",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-29",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-30",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-01-31",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-02-01",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-02-02",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2027-02-03",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2027-02-08",
+   "tipo": "recesso",
+   "nome": "Recesso de Carnaval"
+  },
+  {
+   "data": "2027-02-09",
+   "tipo": "recesso",
+   "nome": "Recesso de Carnaval"
+  },
+  {
+   "data": "2027-02-10",
+   "tipo": "recesso",
+   "nome": "Recesso de Carnaval"
+  },
+  {
+   "data": "2027-03-25",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-03-26",
+   "tipo": "feriado",
+   "nome": "Paixão de Cristo"
+  },
+  {
+   "data": "2027-04-21",
+   "tipo": "feriado",
+   "nome": "Tiradentes"
+  },
+  {
+   "data": "2027-05-01",
+   "tipo": "feriado",
+   "nome": "Dia do Trabalho"
+  },
+  {
+   "data": "2027-05-11",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2027-05-13",
+   "tipo": "feriado-municipal",
+   "nome": "Padroeira do Município (N. Sra. de Fátima)"
+  },
+  {
+   "data": "2027-05-27",
+   "tipo": "feriado",
+   "nome": "Corpus Christi"
+  },
+  {
+   "data": "2027-05-28",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-07-08",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-09",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-10",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-11",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-12",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-13",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-14",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-15",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-16",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-17",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-18",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-19",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-20",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-21",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2027-07-22",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2027-07-23",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2027-08-26",
+   "tipo": "feriado-municipal",
+   "nome": "Aniversário de Cruzeiro do Oeste"
+  },
+  {
+   "data": "2027-09-06",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-09-07",
+   "tipo": "feriado",
+   "nome": "Independência"
+  },
+  {
+   "data": "2027-09-11",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2027-10-11",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-10-12",
+   "tipo": "feriado",
+   "nome": "N. Sra. Aparecida"
+  },
+  {
+   "data": "2027-10-15",
+   "tipo": "recesso",
+   "nome": "Dia do Professor"
+  },
+  {
+   "data": "2027-11-01",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2027-11-02",
+   "tipo": "feriado",
+   "nome": "Finados"
+  },
+  {
+   "data": "2027-11-15",
+   "tipo": "feriado",
+   "nome": "Proclamação da República"
+  },
+  {
+   "data": "2027-11-20",
+   "tipo": "feriado",
+   "nome": "Zumbi e Consciência Negra"
+  },
+  {
+   "data": "2027-12-18",
+   "tipo": "conselho",
+   "nome": "Conselho de Classe final"
+  },
+  {
+   "data": "2027-12-25",
+   "tipo": "feriado",
+   "nome": "Natal"
+  }
+ ],
+ "eventos": [
+  {
+   "data": "2027-03-15",
+   "ate": "2027-03-19",
+   "nome": "Semana de combate à violência contra a mulher"
+  },
+  {
+   "data": "2027-08-11",
+   "nome": "Dia do Estudante"
+  },
+  {
+   "data": "2027-05-01",
+   "ate": "2027-05-31",
+   "nome": "Prova Paraná (data a confirmar em maio)",
+   "mes": true
+  },
+  {
+   "data": "2027-09-01",
+   "ate": "2027-09-30",
+   "nome": "Prova Paraná (data a confirmar em setembro)",
+   "mes": true
+  },
+  {
+   "data": "2027-12-26",
+   "nome": "Início das férias"
+  }
+ ]
+}
