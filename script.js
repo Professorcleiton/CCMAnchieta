@@ -424,6 +424,16 @@ async function carregarTurmasContraturno(turmasPermitidas) {
             codigoDaTurma[t.rotulo] = t.codigo;
         });
     } catch (e) { /* contraturno.gs ainda não instalado */ }
+    // PAEE: o aluno que o professor acompanha aparece no topo da lateral
+    try {
+        const a = await (await fetch(APPS_SCRIPT_URL + '?aba=atendimentos')).json();
+        const email = String((usuarioLogado && usuarioLogado.email) || '').toLowerCase();
+        ((a && a.paee) || []).filter(x => x.professor === email).forEach(x => {
+            const rot = 'PAEE · ' + x.turno + (x.turma ? ' (' + x.turma + ')' : '');
+            cacheAlunosPorTurma[rot] = [x.aluno];
+            codigoDaTurma[rot] = 'PAEE';
+        });
+    } catch (e) { /* atendimentos.gs ainda não instalado */ }
 }
 
 function encontrarTurmaDoAluno(nome) {
@@ -458,6 +468,8 @@ function grupoDaTurma(nome, codigo) {
     const n = String(nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
     let m;
     if (/ROBOT/.test(n) || /^ROB/.test(c)) return { chave: 'ROB', titulo: 'Robótica (contraturno)', ordem: 50 };
+    if (/^SRM-/.test(c)) return { chave: 'SRM', titulo: 'Sala de Recursos', ordem: 55 };
+    if (c === 'PAEE') return { chave: 'PAEE', titulo: 'Meu aluno (PAEE)', ordem: 0 };
     if (/AGRO/.test(c) || /AGRO/.test(n)) return { chave: 'AGRO', titulo: 'Téc. Agronegócio', ordem: 40 };
     if (/FD$/.test(c) || /FORM|DOCENTE|\bFD\b/.test(n)) return { chave: 'FD', titulo: 'Formação de Docentes', ordem: 30 };
     if (/NEM$/.test(c) || /\bNEM\b|MEDIO|\bEM\b/.test(n)) return { chave: 'EM', titulo: 'Ensino Médio IF LGG', ordem: 20 };

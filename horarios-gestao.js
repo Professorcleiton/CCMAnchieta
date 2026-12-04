@@ -24,6 +24,7 @@
     const LIMITE_DIA = 12, LIMITE_SEMANA = 40;
     const LAB_ROBOTICA = 'Lab. Robótica';
     const DISC_CONTRATURNO = 'Robótica (contraturno)';
+    const SALA_RECURSOS = 'Sala de Recursos';   // local e disciplina dos grupos SRM-M1, SRM-T1...
     const RECURSOS_PADRAO = {
         recursos: [{ recurso: 'Lab. Informática', simultaneas: 1, obs: '' }, { recurso: 'Tablet', simultaneas: 1, obs: '' }, { recurso: LAB_ROBOTICA, simultaneas: 1, obs: 'Turmas de robótica do contraturno' }],
         disciplinas: []
@@ -43,7 +44,10 @@
     /** Recurso ocupado por um "local" ('' = sala comum). Aceita nomes antigos ("Lab", "Tablets"). */
     function recursoDoLocal(local, recursos) {
         const l = norm(local);
-        if (!l || l.indexOf('sala') === 0) return '';
+        if (!l) return '';
+        // "Sala de Recursos" é um recurso (uma turma por vez); as outras "Sala ..." são salas de aula comuns
+        if (l.startsWith('sala de recurso')) { const r = recursos.find(x => norm(x.recurso).startsWith('sala de recurso')); return r ? r.recurso : ''; }
+        if (l.indexOf('sala') === 0) return '';
         for (const r of recursos) if (norm(r.recurso) === l) return r.recurso;
         // "Lab. Robótica" nunca pode cair no Lab. de Informática
         if (l.includes('rob')) { const r = recursos.find(x => norm(x.recurso).includes('rob')); return r ? r.recurso : ''; }
@@ -209,17 +213,28 @@
             const lab = c.recursos.find(r => norm(r.recurso).includes('rob')).recurso;
             c = Object.assign({}, c, { disciplinas: (c.disciplinas || []).concat([{ disciplina: DISC_CONTRATURNO, recurso: lab, aulas: 'Todas', series: '' }]) });
         }
+        // Sala de Recursos Multifuncionais: também uma turma por vez
+        if (!(c.recursos || []).some(r => norm(r.recurso).startsWith('sala de recurso')))
+            c = Object.assign({}, c, { recursos: c.recursos.concat([{ recurso: SALA_RECURSOS, simultaneas: 1, obs: 'Atendimento em grupo no contraturno' }]) });
+        if (!(c.disciplinas || []).some(d => norm(d.disciplina) === norm(SALA_RECURSOS))) {
+            const sala = c.recursos.find(r => norm(r.recurso).startsWith('sala de recurso')).recurso;
+            c = Object.assign({}, c, { disciplinas: (c.disciplinas || []).concat([{ disciplina: SALA_RECURSOS, recurso: sala, aulas: 'Todas', series: '' }]) });
+        }
         return c;
     }
 
-    /** Turma de robótica do contraturno? (código ROB-…) */
-    function ehContraturno(codigo) { return /^ROB/i.test(String(codigo || '').trim()); }
+    /** Turma do contraturno? Robótica (ROB-…) ou grupo da Sala de Recursos (SRM-M1…) */
+    function ehContraturno(codigo) { return /^(ROB|SRM-)/i.test(String(codigo || '').trim()); }
+    function ehSRM(codigo) { return /^SRM-/i.test(String(codigo || '').trim()); }
+    /** Local e disciplina fixos de uma turma do contraturno. */
+    function localContraturno(codigo) { return ehSRM(codigo) ? SALA_RECURSOS : LAB_ROBOTICA; }
+    function discContraturno(codigo) { return ehSRM(codigo) ? SALA_RECURSOS : DISC_CONTRATURNO; }
 
     /** Turno pelo código ou nome: ROB-3A-M → Manhã, ROB-3A-T → Tarde. */
     function turnoContraturno(codigo, nomeGrupo) {
         const c = String(codigo || '').toUpperCase();
-        if (/-T$/.test(c) || /tarde/i.test(nomeGrupo || '')) return 'Tarde';
-        if (/-M$/.test(c) || /manh/i.test(nomeGrupo || '')) return 'Manhã';
+        if (/-T$/.test(c) || /^SRM-T/.test(c) || /tarde/i.test(nomeGrupo || '')) return 'Tarde';
+        if (/-M$/.test(c) || /^SRM-M/.test(c) || /manh/i.test(nomeGrupo || '')) return 'Manhã';
         return '';
     }
 
@@ -247,10 +262,24 @@
         return lista;
     }
 
-    /** Aulas de uma turma de contraturno para o Auto-Preencher: sempre no Lab. de Robótica. */
+    /** Aulas de uma turma de contraturno para o Auto-Preencher: no Lab. de Robótica ou na Sala de Recursos. */
     function aulasContraturno(info, cfg) {
-        const lab = recursoDoLocal(LAB_ROBOTICA, comLabRobotica(cfg).recursos) || LAB_ROBOTICA;
-        return Array.from({ length: (info && info.aulas) || 2 }, () => ({ disciplina: DISC_CONTRATURNO, professor: (info && info.professor) || '', local: lab }));
+        const codigo = info && info.codigo;
+        const lab = recursoDoLocal(localContraturno(codigo), comLabRobotica(cfg).recursos) || localContraturno(codigo);
+        return Array.from({ length: (info && info.aulas) || 2 }, () => ({ disciplina: discContraturno(codigo), professor: (info && info.professor) || '', local: lab }));
+    }
+
+    /**
+     * PAEE: põe o professor como apoio em todas as aulas preenchidas da grade
+     * (só onde ainda não há apoio). Devolve quantas aulas mudaram.
+     */
+    function colocarApoioEmTodas(grade, nome) {
+        let n = 0;
+        DIAS.forEach(d => AULAS.forEach(a => {
+            const c = grade[d] && grade[d][a];
+            if (c && c.disciplina && !c.professor_apoio && norm(c.professor) !== norm(nome)) { c.professor_apoio = nome; n++; }
+        }));
+        return n;
     }
 
     /**
@@ -559,7 +588,7 @@
     }
 
     const nucleo = { LIMITE_DIA, LIMITE_SEMANA, cargaBase, haEsperada, aulasDoProfessor, regencia, sugerirHA, DIAS, AULAS, HORARIOS_FIXOS, norm, listaDisciplinas, recursoDoLocal, serieDaTurma, regraDaDisciplina,
-        analisarGrade, sugerirProfessor, distribuirAulas, gradeVazia, nomeNaGrade, aulasDoMapa, turmaNoMapa, expandirAtribuidas, compararComGrade, escolherLab, comLabRobotica, ehContraturno, turnoContraturno, turmasContraturno, aulasContraturno, LAB_ROBOTICA, DISC_CONTRATURNO };
+        analisarGrade, sugerirProfessor, distribuirAulas, gradeVazia, nomeNaGrade, aulasDoMapa, turmaNoMapa, expandirAtribuidas, compararComGrade, escolherLab, comLabRobotica, ehContraturno, ehSRM, turnoContraturno, turmasContraturno, aulasContraturno, colocarApoioEmTodas, LAB_ROBOTICA, DISC_CONTRATURNO, SALA_RECURSOS };
     if (typeof module !== 'undefined' && module.exports) { module.exports = nucleo; return; }
     global.HorariosNucleo = nucleo;
 
@@ -604,6 +633,8 @@
         } catch (e) { /* sem mapa: só as turmas ROB já salvas nos horários */ }
         // turmas de robótica cadastradas pelos PDFs da SEED (tela Turmas de Robótica), com o professor de lá
         const cadastradas = await getJSON('aba=contraturno').catch(() => null);
+        const atend = await getJSON('aba=atendimentos').catch(() => null);
+        est.paee = (atend && atend.paee) || [];
         est.matriz = (plano && plano.status === 'success' && plano.matriz) ? plano.matriz.linhas || [] : [];
         est.todas = (horarios && horarios.horarios) || [];
         est.professores = (Array.isArray(usuarios) ? usuarios : []).filter(u => /prof|dire|pedag/i.test(u.setor || '') || u.disciplinas);
@@ -611,11 +642,12 @@
         est.cfg = comLabRobotica(est.cfg);
         est.ha = Array.isArray(ha) ? ha : [];
         if (cadastradas && cadastradas.status === 'success') {
+            est.nomeDoEmail = email => { const u = (Array.isArray(usuarios) ? usuarios : []).find(x => String(x.email || '').toLowerCase() === email); return u ? u.nome : email; };
             const nomeDe = email => { const u = (Array.isArray(usuarios) ? usuarios : []).find(x => String(x.email || '').toLowerCase() === email); return u ? u.nome : ''; };
             (cadastradas.turmas || []).forEach(t => {
                 const prof = nomeDe(t.professor);
                 if (est.contra[t.codigo]) { if (!est.contra[t.codigo].professor) est.contra[t.codigo].professor = prof; return; }
-                est.contra[t.codigo] = { codigo: t.codigo, rotulo: (t.rotulo || t.codigo).replace(/^Robótica\s*/, '').replace(/\s+(Manhã|Tarde)$/, ''), turno: turnoContraturno(t.codigo), aulas: 2, professor: prof };
+                est.contra[t.codigo] = { codigo: t.codigo, rotulo: ehSRM(t.codigo) ? (t.rotulo || t.codigo) : (t.rotulo || t.codigo).replace(/^Robótica\s*/, '').replace(/\s+(Manhã|Tarde)$/, ''), turno: turnoContraturno(t.codigo), aulas: 2, professor: prof };
             });
         }
         const turmas = new Set();
@@ -639,13 +671,16 @@
         const sel = document.getElementById('gestao-turma');
         const opt = (t, rotulo) => '<option value="' + esc(t) + '"' + (t === est.turma ? ' selected' : '') + '>' + esc(rotulo || t) + '</option>';
         const normais = est.turmas.filter(t => !ehContraturno(t));
-        const contra = est.turmas.filter(ehContraturno).sort((a, b) => (turnoDaTurmaContra(a) + a).localeCompare(turnoDaTurmaContra(b) + b, 'pt-BR', { numeric: true }));
+        const ordenar = (a, b) => (turnoDaTurmaContra(a) + a).localeCompare(turnoDaTurmaContra(b) + b, 'pt-BR', { numeric: true });
+        const srm = est.turmas.filter(ehSRM).sort(ordenar);
+        const contra = est.turmas.filter(t => ehContraturno(t) && !ehSRM(t)).sort((a, b) => (turnoDaTurmaContra(a) + a).localeCompare(turnoDaTurmaContra(b) + b, 'pt-BR', { numeric: true }));
         sel.innerHTML = '<option value="">Selecione uma turma...</option>' +
             normais.map(t => opt(t)).join('') +
             (contra.length ? '<optgroup label="🤖 Robótica – contraturno (Lab. Robótica)">' + contra.map(t => {
                 const i = est.contra[t] || {};
                 return opt(t, '🤖 ' + (i.rotulo && i.rotulo !== t ? i.rotulo + ' · ' : '') + (turnoDaTurmaContra(t) || '') + ' (' + t + ')');
             }).join('') + '</optgroup>' : '') +
+            (srm.length ? '<optgroup label="🧩 Sala de Recursos – contraturno">' + srm.map(t => opt(t, '🧩 ' + ((est.contra[t] && est.contra[t].rotulo) || t))).join('') + '</optgroup>' : '') +
             '<option value="__nova__">➕ Outra turma...</option>';
     }
 
@@ -715,7 +750,7 @@
         est.todas.forEach(h => h.disciplina && s.add(h.disciplina));
         est.professores.forEach(p => listaDisciplinas(p.disciplinas).forEach(d => s.add(d)));
         (est.cfg.disciplinas || []).forEach(d => d.disciplina && s.add(d.disciplina));
-        if (ehContraturno(est.turma)) s.add(DISC_CONTRATURNO);
+        if (ehContraturno(est.turma)) s.add(discContraturno(est.turma));
         return [...s].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     }
 
@@ -865,15 +900,36 @@
 
     /** Turmas de contraturno: mostra quando o Lab. de Robótica já está ocupado neste turno. */
     function painelLabRobotica() {
-        if (!ehContraturno(est.turma)) return '';
-        const lab = recursoDoLocal(LAB_ROBOTICA, est.cfg.recursos || []);
+        if (!ehContraturno(est.turma)) return painelPAEE();
+        const lab = recursoDoLocal(localContraturno(est.turma), est.cfg.recursos || []) || localContraturno(est.turma);
         const usos = est.todas.filter(h => h.turno === est.turno && h.turma !== est.turma && recursoDoLocal(h.local, est.cfg.recursos || []) === lab)
             .sort((a, b) => DIAS.indexOf(a.dia) - DIAS.indexOf(b.dia) || AULAS.indexOf(a.aula) - AULAS.indexOf(b.aula));
         const info = est.contra[est.turma] || {};
         return '<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px;padding:8px 10px;font-size:13px;margin-bottom:8px;">' +
-            '🤖 <b>Robótica do contraturno</b> · ' + esc(est.turno) + (info.professor ? ' · ' + esc(info.professor) : '') + ' · ' + (info.aulas || 2) + ' aulas no <b>' + esc(lab) + '</b> (uma turma por vez).<br>' +
+            (ehSRM(est.turma) ? '🧩 <b>Sala de Recursos</b> · ' : '🤖 <b>Robótica do contraturno</b> · ') + esc(est.turno) + (info.professor ? ' · ' + esc(info.professor) : '') + ' · ' + (info.aulas || 2) + ' aulas no <b>' + esc(lab) + '</b> (uma turma por vez).<br>' +
             (usos.length ? 'Lab. já ocupado: ' + usos.map(h => '<b>' + esc(h.dia) + ' ' + esc(h.aula) + '</b> (' + esc((est.contra[h.turma] && est.contra[h.turma].rotulo) || h.turma) + ')').join(', ')
                 : 'Nenhuma outra turma no laboratório neste turno ainda.') + '</div>';
+    }
+
+    /** PAEE da turma/turno em edição (sem nome do aluno na tela de horários). */
+    function paeeDaTurma() {
+        return (est.paee || []).filter(x => x.turma === est.turma && x.turno === est.turno)
+            .map(x => (est.nomeDoEmail ? est.nomeDoEmail(x.professor) : x.professor));
+    }
+    function painelPAEE() {
+        const nomes = paeeDaTurma();
+        if (!nomes.length) return '';
+        return '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:6px;padding:8px 10px;font-size:13px;margin-bottom:8px;">' +
+            '🤝 <b>PAEE nesta turma</b> (' + esc(est.turno) + '): ' + nomes.map(esc).join(', ') + ' — acompanha um aluno em todas as aulas. ' +
+            '<button type="button" onclick="aplicarPAEE()" style="margin-left:6px;padding:4px 10px;border:none;border-radius:5px;background:#0d9488;color:white;cursor:pointer;">Colocar como apoio em todas as aulas</button></div>';
+    }
+    function aplicarPAEE() {
+        const nomes = paeeDaTurma();
+        if (!nomes.length) return;
+        let n = 0;
+        nomes.forEach(nome => { n += colocarApoioEmTodas(est.grade, nome); });
+        if (n) { est.alterado = true; renderizarGrade(); }
+        toast(n ? '✅ PAEE como apoio em ' + n + ' aula(s). Confira e clique em Salvar.' : 'Todas as aulas já têm apoio.', 'success');
     }
 
     function renderizarPainel(analise) {
@@ -1351,7 +1407,7 @@
         finally { const b = document.getElementById('btn-salvar-ha'); if (b) { b.disabled = false; b.textContent = '💾 Salvar H.A.'; } }
     }
 
-    Object.assign(global, { selecionarDaBandeja, colocarDaBandeja, usarProfessoresDoMapa, trocarModoGestao, trocarProfessorGestao, abrirProfessorHA, alternarHA, mudarTipoHA, sugerirHAProfessor, salvarHAProfessor, abrirGestaoHorarios, trocarTurmaGestao, carregarGradeEdicao, atualizarCelula, salvarGradeAtual,
+    Object.assign(global, { aplicarPAEE, selecionarDaBandeja, colocarDaBandeja, usarProfessoresDoMapa, trocarModoGestao, trocarProfessorGestao, abrirProfessorHA, alternarHA, mudarTipoHA, sugerirHAProfessor, salvarHAProfessor, abrirGestaoHorarios, trocarTurmaGestao, carregarGradeEdicao, atualizarCelula, salvarGradeAtual,
         autoPreencherGrade, limparGrade, fecharModalGestaoHorarios, abrirRecursos, editarRecurso, adicionarRecurso,
         removerRecurso, salvarRecursos });
 })(typeof window !== 'undefined' ? window : globalThis);

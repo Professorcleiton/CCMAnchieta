@@ -74,15 +74,23 @@ function CTR_codigoDoNome_(texto) {
   return 'ROB-' + em + serie + letra + (turno ? '-' + turno : '');
 }
 
-/** Rótulo para mostrar: ROB-2A-M → "Robótica 2ªA Manhã". */
+/** Sala de Recursos Multifuncionais: turmas SRM-M1, SRM-T2 (grupo com horário fixo no contraturno). */
+function CTR_ehSRM_(codigo) { return /^SRM-[MT]\d{1,2}$/.test(CTR_txt_(codigo).toUpperCase()); }
+
+/** Rótulo para mostrar: ROB-2A-M → "Robótica 2ªA Manhã"; SRM-T1 → "Sala de Recursos Tarde 1". */
 function CTR_rotulo_(codigo) {
+  var srm = CTR_txt_(codigo).toUpperCase().match(/^SRM-([MT])(\d{1,2})$/);
+  if (srm) return 'Sala de Recursos ' + (srm[1] === 'M' ? 'Manhã' : 'Tarde') + ' ' + srm[2];
   var m = CTR_txt_(codigo).toUpperCase().match(/^ROB-(EM)?(\d)([A-Z])(?:-([MT]))?$/);
   if (!m) return codigo;
   return 'Robótica ' + (m[1] ? 'EM ' : '') + m[2] + 'ª' + m[3] + (m[4] ? (m[4] === 'M' ? ' Manhã' : ' Tarde') : '');
 }
 
-/** GET contraturno */
-function CTR_dados_(anoPedido) {
+/**
+ * GET contraturno. Com sessão: turmas da Sala de Recursos (dado sensível) só para
+ * a coordenação/direção (nível 3+) e para o próprio professor da turma.
+ */
+function CTR_dados_(anoPedido, sessao) {
   var ano = parseInt(anoPedido, 10) || CTR_anoAtual_();
   var turmas = {}, anos = {};
   CTR_linhas_().forEach(function (l) {
@@ -94,6 +102,9 @@ function CTR_dados_(anoPedido) {
     t.alunos.push({ nome: CTR_txt_(l[4]), turmaRegular: CTR_txt_(l[5]), situacao: CTR_txt_(l[6]) || 'Ativo' });
   });
   var lista = Object.keys(turmas).sort().map(function (k) { return turmas[k]; });
+  if (sessao && (parseInt(sessao.nivel, 10) || 0) < 3) {
+    lista = lista.filter(function (t) { return !CTR_ehSRM_(t.codigo) || t.professor === String(sessao.email || '').toLowerCase(); });
+  }
   return { status: 'success', ano: ano, anoAtual: CTR_anoAtual_(), anos: Object.keys(anos).map(Number).sort(), turmas: lista };
 }
 
@@ -125,7 +136,7 @@ function CTR_mapaAlunos_() {
 function CTR_importar_(sessao, corpo) {
   var ano = parseInt(corpo.ano, 10) || CTR_anoAtual_();
   var codigo = CTR_txt_(corpo.codigo).toUpperCase();
-  if (!/^ROB-[A-Z0-9-]{2,12}$/.test(codigo)) return { status: 'error', message: 'Código de turma inválido (ex.: ROB-2A-M).' };
+  if (!/^ROB-[A-Z0-9-]{2,12}$/.test(codigo) && !CTR_ehSRM_(codigo)) return { status: 'error', message: 'Código de turma inválido (ex.: ROB-2A-M ou SRM-M1).' };
   var alunos = Array.isArray(corpo.alunos) ? corpo.alunos : [];
   if (!alunos.length) return { status: 'error', message: 'Nenhum aluno na lista.' };
   if (alunos.length > 80) return { status: 'error', message: 'Lista grande demais para uma turma.' };
@@ -173,6 +184,7 @@ function CTR_excluir_(sessao, corpo) {
 
 /** Destino sugerido na virada: ROB-2A-M → ROB-3A-M; 4ª série do EF (ou 3ª do EM) → '' (termina). */
 function CTR_destinoSugerido_(codigo) {
+  if (CTR_ehSRM_(codigo)) return CTR_txt_(codigo).toUpperCase();   // Sala de Recursos: o grupo continua
   var m = CTR_txt_(codigo).toUpperCase().match(/^ROB-(EM)?(\d)([A-Z])(-[MT])?$/);
   if (!m) return '';
   var serie = parseInt(m[2], 10) + 1;
@@ -198,6 +210,7 @@ function CTR_turmasDoMapa_(ano) {
 function CTR_noMapa_(sugerido, mapa) {
   if (!sugerido || !mapa.length || mapa.indexOf(sugerido) !== -1) return sugerido;
   var p = CTR_partes_(sugerido);
+  if (!p) return sugerido;
   var iguais = mapa.filter(function (c) { var q = CTR_partes_(c); return q.em === p.em && q.serie === p.serie && q.turno === p.turno; });
   if (!iguais.length) iguais = mapa.filter(function (c) { var q = CTR_partes_(c); return q.em === p.em && q.serie === p.serie; });
   var mesmaLetra = iguais.filter(function (c) { return CTR_partes_(c).letra === p.letra; });

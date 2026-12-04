@@ -24,13 +24,18 @@
         return 'ROB-' + em + serie + letra + (turno ? '-' + turno : '');
     }
 
+    function ehSRM(codigo) { return /^SRM-[MT]\d{1,2}$/i.test(String(codigo || '').trim()); }
+
     function rotulo(codigo) {
+        const srm = String(codigo || '').toUpperCase().match(/^SRM-([MT])(\d{1,2})$/);
+        if (srm) return 'Sala de Recursos ' + (srm[1] === 'M' ? 'Manhã' : 'Tarde') + ' ' + srm[2];
         const m = String(codigo || '').toUpperCase().match(/^ROB-(EM)?(\d)([A-Z])(?:-([MT]))?$/);
         if (!m) return String(codigo || '');
         return 'Robótica ' + (m[1] ? 'EM ' : '') + m[2] + 'ª' + m[3] + (m[4] ? (m[4] === 'M' ? ' Manhã' : ' Tarde') : '');
     }
 
     function destinoSugerido(codigo) {
+        if (ehSRM(codigo)) return String(codigo).toUpperCase();
         const m = String(codigo || '').toUpperCase().match(/^ROB-(EM)?(\d)([A-Z])(-[MT])?$/);
         if (!m) return '';
         const serie = parseInt(m[2], 10) + 1;
@@ -133,7 +138,7 @@
         return porY.sort((a, b) => b.y - a.y).map(g => g.itens.sort((a, b) => a.x - b.x).map(i => i.str.trim()).join(' ')).join('\n');
     }
 
-    const nucleo = { norm, codigoDoNome, rotulo, destinoSugerido, lerResumoSEED, casarAlunos, linhasDoPdf };
+    const nucleo = { norm, ehSRM, codigoDoNome, rotulo, destinoSugerido, lerResumoSEED, casarAlunos, linhasDoPdf };
     if (typeof module !== 'undefined' && module.exports) module.exports = nucleo;
     else global.ContraturnoNucleo = nucleo;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
-    <script src="contraturno-nucleo.js?v=2"></script>
+    <script src="contraturno-nucleo.js?v=3"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turmas de Robótica (contraturno) | SIGA</title>
+    <title>Turmas do contraturno | SIGA</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,14 +45,14 @@
 </head>
 <body>
     <header>
-        <h1><i class="fa-solid fa-robot"></i> Turmas de Robótica (contraturno)</h1>
+        <h1><i class="fa-solid fa-robot"></i> Turmas do contraturno: Robótica e Sala de Recursos</h1>
         <a href="restrito.html"><i class="fa-solid fa-arrow-left"></i> Voltar ao SIGA</a>
     </header>
     <main>
         <div class="aviso">
             O aluno continua <b>um só</b>, na turma regular dele. A turma de robótica fica ligada ao mesmo cadastro: os apontamentos
             feitos pela turma de robótica vão para o histórico do mesmo aluno, e os responsáveis veem o horário da robótica.
-            Para cadastrar, envie o <b>Resumo do Registro de Classe</b> (PDF da SEED) de cada turma.
+            Para cadastrar, envie o <b>Resumo do Registro de Classe</b> (PDF da SEED) de cada turma. Os grupos da <b>Sala de Recursos</b> são montados à mão, escolhendo os alunos do cadastro.
         </div>
 
         <div class="barra">
@@ -60,6 +60,25 @@
             <button class="acao cinza" onclick="imprimirTodas()"><i class="fa-solid fa-print"></i> Imprimir todas as listas</button>
         </div>
         <div id="turmas" class="grade"><div class="vazio">Carregando…</div></div>
+
+        <div class="card somente-gestao">
+            <details id="painel-srm">
+                <summary>🧩 Sala de Recursos: criar ou editar um grupo</summary>
+                <p style="font-size:13px;color:#475569;margin:8px 0;">Cada grupo tem horário fixo no contraturno (o horário é montado na Gestão de Horários, no local <b>Sala de Recursos</b>).
+                    Só a direção, a coordenação e o professor do grupo veem quais alunos são atendidos. Não registre laudo nem diagnóstico aqui.</p>
+                <div class="linha">
+                    <label>Período<select id="srm-turno"><option value="M">Manhã</option><option value="T">Tarde</option></select></label>
+                    <label>Grupo nº<input id="srm-num" type="number" min="1" max="20" value="1" style="width:80px"></label>
+                    <label style="min-width:260px;flex:1">Professor(a) da Sala de Recursos (e-mail)<input id="srm-prof" list="lista-professores"></label>
+                </div>
+                <div class="linha" style="margin-top:10px;">
+                    <label style="flex:1;min-width:260px">Aluno<input id="srm-aluno" list="lista-alunos" placeholder="Digite o nome e escolha na lista" onkeydown="if(event.key==='Enter'){event.preventDefault();srmAdicionar();}"></label>
+                    <button class="acao azul" style="align-self:flex-end" onclick="srmAdicionar()">➕ Adicionar aluno</button>
+                </div>
+                <div id="srm-lista" style="margin-top:10px;"></div>
+                <div class="linha" style="margin-top:10px;justify-content:flex-end"><button class="acao cinza" onclick="srmLimpar()">Limpar</button><button class="acao verde" onclick="srmSalvar(this)">💾 Salvar grupo</button></div>
+            </details>
+        </div>
 
         <div class="card somente-gestao">
             <details id="painel-importar" open>
@@ -110,6 +129,7 @@
         s.addEventListener('drop', e => lerArquivos(e.dataTransfer.files));
         await carregar(true);
         if (document.body.classList.contains('gestao')) carregarCadastros();
+        srmDesenhar();
     });
 
     async function getJSON(q) { return (await fetch(APPS_SCRIPT_URL + '?' + q)).json(); }
@@ -163,12 +183,63 @@
         if (!lista.length) { area.innerHTML = '<div class="vazio">Nenhuma turma de robótica cadastrada em ' + esc(String(dados.ano)) + '.</div>'; return; }
         area.innerHTML = lista.map(t => {
             const ativos = t.alunos.filter(a => /^ativo$/i.test(a.situacao || 'Ativo')).length;
-            return `<div class="turma"><h3>🤖 ${esc(t.rotulo)}</h3>
+            const srm = N.ehSRM(t.codigo);
+            return `<div class="turma"${srm ? ' style="border-top-color:#0d9488"' : ''}><h3>${srm ? '🧩' : '🤖'} ${esc(t.rotulo)}</h3>
                 <div class="meta">${esc(t.codigo)} · ${ativos} aluno(s)${t.alunos.length > ativos ? ' (+' + (t.alunos.length - ativos) + ' transferido/saiu)' : ''}<br>${t.professor ? '👨‍🏫 ' + esc(nomeProfessor(t.professor)) : '<span style="color:#b45309">sem professor</span>'}</div>
                 <div class="botoes"><button class="acao cinza" onclick="imprimir('${esc(t.codigo)}')"><i class="fa-solid fa-print"></i> Lista</button>
+                ${srm ? `<button class="acao azul somente-gestao" onclick="srmEditar('${esc(t.codigo)}')"><i class="fa-solid fa-pen"></i> Alunos</button>` : ''}
                 <button class="acao azul somente-gestao" onclick="trocarProfessor('${esc(t.codigo)}')"><i class="fa-solid fa-chalkboard-user"></i> Professor</button>
                 <button class="acao vermelho somente-gestao" title="Excluir a turma" onclick="excluir('${esc(t.codigo)}', this)"><i class="fa-solid fa-trash"></i> Excluir</button></div></div>`;
         }).join('');
+    }
+
+    // ------------------------------------------------------------ Sala de Recursos
+    let srmAlunos = [];
+    function srmDesenhar() {
+        document.getElementById('srm-lista').innerHTML = srmAlunos.length
+            ? '<table><thead><tr><th>Nº</th><th>Aluno</th><th>Turma regular</th><th></th></tr></thead><tbody>' + srmAlunos.map((a, i) =>
+                `<tr><td>${i + 1}</td><td>${esc(a.nome)}</td><td>${esc(a.turma || '')}</td><td><button class="acao vermelho" onclick="srmTirar(${i})" aria-label="Tirar ${esc(a.nome)}">✕</button></td></tr>`).join('') + '</tbody></table>'
+            : '<p style="font-size:13px;color:#64748b;">Nenhum aluno no grupo ainda.</p>';
+    }
+    function srmAdicionar() {
+        const campo = document.getElementById('srm-aluno');
+        const nome = campo.value.trim();
+        if (!nome) return;
+        const achado = cadastro.find(a => N.norm(a.nome) === N.norm(nome));
+        if (!achado) { alert('Escolha um aluno da lista (o nome precisa ser igual ao do cadastro).'); return; }
+        if (srmAlunos.some(a => N.norm(a.nome) === N.norm(achado.nome))) { campo.value = ''; return; }
+        srmAlunos.push({ nome: achado.nome, turma: achado.turma });
+        campo.value = '';
+        srmDesenhar();
+    }
+    function srmTirar(i) { srmAlunos.splice(i, 1); srmDesenhar(); }
+    function srmLimpar() { srmAlunos = []; document.getElementById('srm-prof').value = ''; srmDesenhar(); }
+    function srmEditar(codigo) {
+        const t = dados.turmas.find(x => x.codigo === codigo);
+        const m = codigo.match(/^SRM-([MT])(\d+)$/);
+        if (!t || !m) return;
+        document.getElementById('srm-turno').value = m[1];
+        document.getElementById('srm-num').value = m[2];
+        document.getElementById('srm-prof').value = t.professor || '';
+        srmAlunos = t.alunos.filter(a => /^ativo$/i.test(a.situacao || 'Ativo')).map(a => ({ nome: a.nome, turma: a.turmaRegular }));
+        srmDesenhar();
+        const painel = document.getElementById('painel-srm');
+        painel.open = true; painel.scrollIntoView({ behavior: 'smooth' });
+    }
+    async function srmSalvar(btn) {
+        const codigo = 'SRM-' + document.getElementById('srm-turno').value + (parseInt(document.getElementById('srm-num').value, 10) || 1);
+        const professor = document.getElementById('srm-prof').value.trim().toLowerCase();
+        if (!srmAlunos.length) return alert('Adicione pelo menos um aluno.');
+        if (dados.turmas.some(t => t.codigo === codigo) && !confirm(N.rotulo(codigo) + ' já existe em ' + dados.ano + '. Substituir a lista de alunos?')) return;
+        btn.disabled = true;
+        try {
+            const r = await postar({ operacao: 'CTR_IMPORTAR', ano: dados.ano, codigo, nome: N.rotulo(codigo), professor, alunos: srmAlunos.map(a => ({ nome: a.nome, situacao: 'Ativo' })) });
+            if (r.status !== 'success') throw new Error(r.message || 'Não foi possível salvar.');
+            alert('✅ ' + N.rotulo(codigo) + ': ' + r.gravados + ' aluno(s).');
+            srmLimpar();
+            carregar();
+        } catch (e) { alert('❌ ' + e.message); }
+        btn.disabled = false;
     }
 
     // ------------------------------------------------------------ impressão

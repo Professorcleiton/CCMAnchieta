@@ -56,6 +56,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','whatsapp.gs'
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','agendamentos.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','modo-distribuicao.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','usuarios-disciplinas.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','atendimentos.gs'),'utf8'),ctx);
 const G=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
 const P=b=>{const o=ctx.doPost({parameter:{},postData:{contents:JSON.stringify(b)}}).getContent();try{return JSON.parse(o)}catch(e){return o}};
 // --- acesso anônimo bloqueado
@@ -332,6 +333,8 @@ assert.strictEqual(RH.status,'success');
 RH=G({aba:'recursos',token:tdir}); assert.strictEqual(RH.padrao,false); assert.strictEqual(RH.recursos[1].simultaneas,3); assert.strictEqual(RH.disciplinas[0].aulas,'Todas'); assert.strictEqual(RH.disciplinas[1].aulas,'2');
 assert(RH.recursos.some(r=>r.recurso==='Lab. Robótica'&&r.simultaneas===1),'Lab. Robótica sempre existe, mesmo com a aba Recursos salva sem ele');
 assert(RH.disciplinas.some(d=>d.disciplina==='Robótica (contraturno)'&&d.recurso==='Lab. Robótica'));
+assert(RH.recursos.some(r=>r.recurso==='Sala de Recursos'&&r.simultaneas===1)&&RH.disciplinas.some(d=>d.disciplina==='Sala de Recursos'),'Sala de Recursos sempre existe');
+assert.strictEqual(ctx.HOR_recursoDoLocal_('Sala de Recursos',RH.recursos),'Sala de Recursos');assert.strictEqual(ctx.HOR_recursoDoLocal_('Sala 3',RH.recursos),'');
 // grade nova do 6A manhã: professor Davi na 2ª de segunda (já está no 7B) -> conflito; Lab na 2ª também (7B usa "Lab")
 const grade6A={Segunda:{'1ª':{disciplina:'Matemática',professor:'Ana',local:'Lab. Informática'},'2ª':{disciplina:'Ciências',professor:'Davi',local:'Lab. Informática'}},Terça:{'1ª':{disciplina:'Português',professor:'Caio',local:''}}};
 let SG=P({operacao:'SALVAR_GRADE',token:tdir,turma:'6A',turno:'Manhã',grade:grade6A});
@@ -748,5 +751,34 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert.strictEqual(U[linha][9],'Matemática, Física');
   U[linha].forEach((v,c)=>{ if(c!==9) assert.deepStrictEqual(v,antes[c],'coluna '+c+' não muda'); });
   console.log('✔ disciplinas dos professores gravadas sem mexer no resto');
+}
+// ---------------- Sala de Recursos (contraturno.gs) e PAEE (atendimentos.gs)
+{
+  const ano=ctx.CTR_anoAtual_();
+  assert.strictEqual(ctx.CTR_rotulo_('SRM-T1'),'Sala de Recursos Tarde 1');
+  assert.strictEqual(ctx.CTR_destinoSugerido_('SRM-M2'),'SRM-M2','o grupo continua no ano seguinte');
+  let R=P({operacao:'CTR_IMPORTAR',token:tdir,ano,codigo:'srm-t1',professor:'leo@x.com',alunos:[{nome:'ANA 6A'},{nome:'GABI 6A'}]});
+  assert.strictEqual(R.status,'success'); assert.strictEqual(R.gravados,2);
+  assert.strictEqual(P({operacao:'CTR_IMPORTAR',token:tdir,ano,codigo:'SRM-X',alunos:[{nome:'ANA 6A'}]}).status,'error');
+  // dado sensível: professor que não é da sala não vê a turma
+  assert(!G({aba:'contraturno',ano:String(ano),token:tAna}).turmas.some(t=>t.codigo==='SRM-T1'),'professor de fora não vê a Sala de Recursos');
+  assert(G({aba:'contraturno',ano:String(ano),token:tdir}).turmas.some(t=>t.codigo==='SRM-T1'&&t.rotulo==='Sala de Recursos Tarde 1'));
+  P({operacao:'CTR_PROFESSOR',token:tdir,ano,codigo:'SRM-T1',professor:'prof@x.com'});
+  assert(G({aba:'contraturno',ano:String(ano),token:tAna}).turmas.some(t=>t.codigo==='SRM-T1'),'a professora da sala vê');
+  // PAEE: um aluno por período
+  const S0=P({operacao:'ATD_PAEE_SALVAR',token:tAna,ano,professor:'prof@x.com',turno:'Manhã',aluno:'ANA 6A'}); assert.strictEqual(S0.status,'forbidden');
+  R=P({operacao:'ATD_PAEE_SALVAR',token:tdir,ano,professor:'PROF@x.com',turno:'Manhã',aluno:'ana 6a'});
+  assert.strictEqual(R.status,'success'); assert.strictEqual(R.aluno,'ANA 6A'); assert.strictEqual(R.turma,'6A');
+  assert.strictEqual(P({operacao:'ATD_PAEE_SALVAR',token:tdir,ano,professor:'outra@x.com',turno:'Manhã',aluno:'ANA 6A'}).status,'error','aluno já tem PAEE no período');
+  assert.strictEqual(P({operacao:'ATD_PAEE_SALVAR',token:tdir,ano,professor:'prof@x.com',turno:'Manhã',aluno:'NINGUÉM'}).status,'error');
+  assert.strictEqual(P({operacao:'ATD_PAEE_SALVAR',token:tdir,ano,professor:'prof@x.com',turno:'Noite',aluno:'ANA 6A'}).status,'error');
+  P({operacao:'ATD_PAEE_SALVAR',token:tdir,ano,professor:'prof@x.com',turno:'Manhã',aluno:'GABI 6A'});   // troca o aluno da manhã
+  P({operacao:'ATD_PAEE_SALVAR',token:tdir,ano,professor:'outra@x.com',turno:'Tarde',aluno:'ANA 6A'});
+  let A=G({aba:'atendimentos',token:tAna}); assert.deepStrictEqual(A.paee.map(x=>x.turno+':'+x.aluno),['Manhã:GABI 6A'],'professora vê só o seu aluno');
+  A=G({aba:'atendimentos',token:tdir}); assert.strictEqual(A.paee.length,2);
+  P({operacao:'ATD_PAEE_SALVAR',token:tdir,ano,professor:'prof@x.com',turno:'Manhã',aluno:''});
+  assert.strictEqual(G({aba:'atendimentos',token:tdir}).paee.length,1,'tirar o aluno');
+  assert.strictEqual(G({aba:'atendimentos',token:tpai}).status,'forbidden');
+  console.log('✔ Sala de Recursos e PAEE');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v38'; // v38: calendário escolar
+const CACHE_NAME = 'siga-cache-v39'; // v39: PAEE e Sala de Recursos
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

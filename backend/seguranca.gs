@@ -101,6 +101,7 @@ var SEG_NIVEL_MINIMO = {
   'AGE_RESERVAR': 1,
   'MDI_INICIAR': 4,
   'USU_DISCIPLINAS': 4,
+  'ATD_PAEE_SALVAR': 4,
   'MDI_ENCERRAR': 4,
   'AGE_CANCELAR': 1,
   'CTR_AVANCAR': 4,
@@ -192,9 +193,11 @@ function doGet(e) {
   if (rota === 'provas_filhos') return SEG_json_(SEG_provasDosFilhos_(sessao));
   // Turmas de robótica do contraturno (contraturno.gs)
   if (rota === 'contraturno_filhos') return SEG_json_(typeof CTR_filhos_ === 'function' ? CTR_filhos_(sessao) : { status: 'success', turmas: [] });
-  if (rota === 'contraturno' && sessao.tipo === 'servidor') return SEG_json_(typeof CTR_dados_ === 'function' ? CTR_dados_(p.ano) : { status: 'success', turmas: [] });
+  if (rota === 'contraturno' && sessao.tipo === 'servidor') return SEG_json_(typeof CTR_dados_ === 'function' ? CTR_dados_(p.ano, sessao) : { status: 'success', turmas: [] });
   // Agendamento de tablets e Chromebooks (agendamentos.gs)
   if (rota === 'agendamentos' && sessao.tipo === 'servidor' && typeof AGE_listar_ === 'function') return SEG_json_(AGE_listar_(sessao, p.de, p.ate));
+  // PAEE: professor ↔ aluno acompanhado (atendimentos.gs)
+  if (rota === 'atendimentos' && sessao.tipo === 'servidor' && typeof ATD_dados_ === 'function') return SEG_json_(ATD_dados_(sessao, p.ano));
   // Avisos pelo WhatsApp (whatsapp.gs)
   if (rota === 'wpp_meu' && sessao.tipo === 'responsavel' && typeof WPP_meu_ === 'function') return SEG_json_(WPP_meu_(sessao));
   if (rota === 'wpp_contatos' && sessao.tipo === 'servidor' && typeof WPP_contatos_ === 'function') return SEG_json_(WPP_contatos_(p.alunos || p.aluno));
@@ -253,6 +256,7 @@ function doPost(e) {
     var negado = SEG_checarPermissao_(sessao, op, 'POST', corpo);
     if (negado) return negado;
 
+    if (op === 'ATD_PAEE_SALVAR' && typeof ATD_paeeSalvar_ === 'function') return SEG_json_(ATD_paeeSalvar_(sessao, corpo));
     if (op === 'USU_DISCIPLINAS' && typeof USU_salvarDisciplinas_ === 'function') return SEG_json_(USU_salvarDisciplinas_(sessao, corpo));
     if (op === 'MDI_INICIAR' && typeof MDI_iniciar_ === 'function') return SEG_json_(MDI_iniciar_(sessao, corpo));
     if (op === 'MDI_ENCERRAR' && typeof MDI_encerrar_ === 'function') return SEG_json_(MDI_encerrar_(sessao));

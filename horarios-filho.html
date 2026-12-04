@@ -297,8 +297,8 @@
                 const bloco = document.createElement('div');
                 bloco.style.marginTop = '22px';
                 document.getElementById('area-horarios').appendChild(bloco);
-                if (h && h.status === 'success' && h.horarios && h.horarios.length) renderizarHorarios(h.horarios, '🤖 ' + t.rotulo + ' (contraturno)', bloco);
-                else bloco.innerHTML = '<div style="background:white;padding:15px 20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.05);"><strong style="color:#4f46e5;font-size:16px;">🤖 ' + escaparHTML(t.rotulo) + ' (contraturno)</strong><p style="margin-top:6px;color:#64748b;">Horário da robótica ainda não cadastrado.</p></div>';
+                if (h && h.status === 'success' && h.horarios && h.horarios.length) renderizarHorarios(h.horarios, (/^SRM/.test(t.turma) ? '🧩 ' : '🤖 ') + t.rotulo + ' (contraturno)', bloco);
+                else bloco.innerHTML = '<div style="background:white;padding:15px 20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.05);"><strong style="color:#4f46e5;font-size:16px;">' + (/^SRM/.test(t.turma) ? '🧩 ' : '🤖 ') + escaparHTML(t.rotulo) + ' (contraturno)</strong><p style="margin-top:6px;color:#64748b;">Horário ainda não cadastrado.</p></div>';
             }
         } catch (e) { /* sem robótica */ }
     }
