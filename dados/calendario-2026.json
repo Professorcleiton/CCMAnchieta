@@ -1,0 +1,254 @@
+{
+ "ano": 2026,
+ "fonte": "Resolução n.º 6.494/2025 – GS/SEED (anexo: Calendário Escolar 2026). Feriados municipais de Cruzeiro do Oeste incluídos pela escola.",
+ "inicioAulas": "2026-02-05",
+ "fimAulas": "2026-12-18",
+ "diasLetivos": 201,
+ "trimestres": [
+  {
+   "n": 1,
+   "inicio": "2026-02-05",
+   "fim": "2026-05-14",
+   "diasLetivos": 63
+  },
+  {
+   "n": 2,
+   "inicio": "2026-05-18",
+   "fim": "2026-09-04",
+   "diasLetivos": 68
+  },
+  {
+   "n": 3,
+   "inicio": "2026-09-08",
+   "fim": "2026-12-18",
+   "diasLetivos": 70
+  }
+ ],
+ "dias": [
+  {
+   "data": "2026-01-01",
+   "tipo": "feriado",
+   "nome": "Ano Novo"
+  },
+  {
+   "data": "2026-02-02",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2026-02-03",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2026-02-04",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2026-02-16",
+   "tipo": "recesso",
+   "nome": "Recesso de Carnaval"
+  },
+  {
+   "data": "2026-02-17",
+   "tipo": "recesso",
+   "nome": "Recesso de Carnaval"
+  },
+  {
+   "data": "2026-02-18",
+   "tipo": "recesso",
+   "nome": "Recesso de Carnaval"
+  },
+  {
+   "data": "2026-04-02",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2026-04-03",
+   "tipo": "feriado",
+   "nome": "Paixão de Cristo"
+  },
+  {
+   "data": "2026-04-20",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2026-04-21",
+   "tipo": "feriado",
+   "nome": "Tiradentes"
+  },
+  {
+   "data": "2026-05-01",
+   "tipo": "feriado",
+   "nome": "Dia do Trabalho"
+  },
+  {
+   "data": "2026-05-13",
+   "tipo": "feriado-municipal",
+   "nome": "Padroeira do Município (N. Sra. de Fátima)"
+  },
+  {
+   "data": "2026-05-15",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2026-06-04",
+   "tipo": "feriado",
+   "nome": "Corpus Christi"
+  },
+  {
+   "data": "2026-06-05",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2026-07-13",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-14",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-15",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-16",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-17",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-18",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-19",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-20",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-21",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-22",
+   "tipo": "recesso",
+   "nome": "Recesso escolar (julho)"
+  },
+  {
+   "data": "2026-07-23",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2026-07-24",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2026-08-26",
+   "tipo": "feriado-municipal",
+   "nome": "Aniversário de Cruzeiro do Oeste"
+  },
+  {
+   "data": "2026-09-07",
+   "tipo": "feriado",
+   "nome": "Independência"
+  },
+  {
+   "data": "2026-09-12",
+   "tipo": "planejamento",
+   "nome": "Estudo e Planejamento"
+  },
+  {
+   "data": "2026-10-12",
+   "tipo": "feriado",
+   "nome": "N. Sra. Aparecida"
+  },
+  {
+   "data": "2026-10-13",
+   "tipo": "recesso",
+   "nome": "Dia do Professor (antecipado)"
+  },
+  {
+   "data": "2026-11-02",
+   "tipo": "feriado",
+   "nome": "Finados"
+  },
+  {
+   "data": "2026-11-15",
+   "tipo": "feriado",
+   "nome": "Proclamação da República"
+  },
+  {
+   "data": "2026-11-20",
+   "tipo": "feriado",
+   "nome": "Zumbi e Consciência Negra"
+  },
+  {
+   "data": "2026-12-19",
+   "tipo": "conselho",
+   "nome": "Conselho de Classe e fechamento do ano letivo"
+  },
+  {
+   "data": "2026-12-21",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2026-12-22",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2026-12-23",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2026-12-24",
+   "tipo": "recesso",
+   "nome": "Recesso escolar"
+  },
+  {
+   "data": "2026-12-25",
+   "tipo": "feriado",
+   "nome": "Natal"
+  }
+ ],
+ "eventos": [
+  {
+   "data": "2026-03-16",
+   "ate": "2026-03-20",
+   "nome": "Semana de combate à violência contra a mulher"
+  },
+  {
+   "data": "2026-08-11",
+   "nome": "Dia do Estudante"
+  },
+  {
+   "data": "2026-12-26",
+   "nome": "Início das férias"
+  }
+ ]
+}

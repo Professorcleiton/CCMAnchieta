@@ -1,8 +1,8 @@
-const CACHE_NAME = 'siga-cache-v37'; // v37: preencher disciplinas pelos horários
+const CACHE_NAME = 'siga-cache-v38'; // v38: calendário escolar
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
-    '/painel-responsavel.html', '/horarios-filho.html', '/manifest-pais.json', '/img/app-pais-192.png', '/img/app-pais-512.png', '/img/siga-192.png', '/style.css', '/siga-core.js', '/script.js', '/apontamento-rapido.js', '/contraturno-nucleo.js', '/dados/apontamentos-prontos.json', '/db.js',
+    '/painel-responsavel.html', '/horarios-filho.html', '/manifest-pais.json', '/img/app-pais-192.png', '/img/app-pais-512.png', '/img/siga-192.png', '/style.css', '/siga-core.js', '/script.js', '/apontamento-rapido.js', '/contraturno-nucleo.js', '/calendario.js', '/dados/calendario-2026.json', '/dados/calendario-2027.json', '/dados/apontamentos-prontos.json', '/db.js',
     '/img/SIGA.png', '/img/logoA.png'
 ];
 

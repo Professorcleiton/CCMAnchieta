@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
+    <script src="calendario.js?v=1"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel do Responsável - SIGA Anchieta</title>
     <link rel="manifest" href="/manifest-pais.json">
@@ -104,6 +105,13 @@
         </div>
     </div>
 
+    <!-- Próximas datas do calendário escolar -->
+    <div id="datas-container" style="display:none;background:#fff;border-left:5px solid #005088;padding:15px;border-radius:10px;margin-bottom:20px;box-shadow:0 2px 5px rgba(0,0,0,0.1);">
+        <h3 style="color:#005088;margin-top:0;">📅 Próximas datas</h3>
+        <div id="datas-lista" style="font-size:14px;color:#334155;"></div>
+        <p style="font-size:12px;color:#64748b;margin:8px 0 0;">Calendário escolar oficial da SEED, com os feriados municipais de Cruzeiro do Oeste.</p>
+    </div>
+
     <!-- Alerta de Atualização Cadastral -->
     <div id="alerta-atualizacao" style="display: none; background: #fff3cd; border-left: 5px solid #f59e0b; padding: 15px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
         <h3 style="color: #b45309; margin-top: 0;">⚠️ Atualização Cadastral Pendente</h3>
@@ -179,6 +187,7 @@ window.addEventListener('DOMContentLoaded', function() {
     verificarAtualizacaoCadastral();
     verificarSuportePush();
     wppCarregar();
+    carregarProximasDatas();
     carregarComunicadosEmitidos(dadosResponsavel.alunos);  // ← CORRIGIDO!
     carregarProvas();
 });
@@ -451,6 +460,27 @@ window.addEventListener('DOMContentLoaded', function() {
         // =============================================
         // AVISOS PELO WHATSAPP
         // =============================================
+        // =============================================
+        // PRÓXIMAS DATAS (calendário escolar)
+        // =============================================
+        async function carregarProximasDatas() {
+            if (typeof SIGACalendario === 'undefined') return;
+            const hoje = SIGACalendario.hojeISO(), ano = parseInt(hoje, 10), JANELA = 45;
+            const [c1, c2] = await Promise.all([SIGACalendario.carregar(ano), SIGACalendario.carregar(ano + 1)]);
+            const limite = (() => { const d = new Date(); d.setDate(d.getDate() + JANELA); return d.toISOString().slice(0, 10); })();
+            let lista = c1 ? SIGACalendario.proximas(hoje, JANELA, c1) : [];
+            if (c2) lista = lista.concat(SIGACalendario.proximas((ano + 1) + '-01-01', JANELA, c2).filter(x => x.data <= limite));
+            lista = lista.filter(x => !x.mes).slice(0, 7);
+            if (!lista.length) return;
+            const icone = { feriado: '🎌', 'feriado-municipal': '🏛️', recesso: '🏖️', planejamento: '📚', conselho: '🗂️', trimestre: '📘', aulas: '🎒', evento: '📌' };
+            const semAula = { feriado: 1, 'feriado-municipal': 1, recesso: 1, planejamento: 1 };
+            const br = iso => iso.split('-').reverse().slice(0, 2).join('/');
+            document.getElementById('datas-lista').innerHTML = lista.map(x =>
+                '<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #f1f5f9;"><b style="min-width:92px;">' + br(x.data) + (x.ate !== x.data ? ' a ' + br(x.ate) : '') + '</b>' +
+                '<span>' + (icone[x.tipo] || '📌') + ' ' + escaparHTML(x.nome) + (semAula[x.tipo] ? ' <small style="color:#b91c1c;font-weight:600;">· sem aula</small>' : '') + '</span></div>').join('');
+            document.getElementById('datas-container').style.display = 'block';
+        }
+
         function wppFormatar(c) {
             var d = String(c || '').replace(/\D/g, '').replace(/^55/, '');
             return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d;

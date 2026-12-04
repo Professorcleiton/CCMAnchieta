@@ -1144,6 +1144,7 @@
     <script src="db.js?v=13"></script>
     <script src="script.js?v=17"></script>
     <script src="horarios-gestao.js?v=6"></script>
+    <script src="calendario.js?v=1"></script>
     <script src="apontamento-rapido.js?v=4"></script>
     <script src="virada-ano.js?v=2"></script>
 
@@ -1455,6 +1456,12 @@ if (btnAvSec) btnAvSec.style.display = nivel >= 3 ? 'flex' : 'none';
         if (btn) btn.style.display = 'flex';
     });
     verificarModoDistribuicao(nivel);
+    // calendário escolar: o pré-conselho abre no trimestre de hoje
+    if (typeof SIGACalendario !== 'undefined') SIGACalendario.carregar().then(cal => {
+        const t = cal && SIGACalendario.trimestrePara(SIGACalendario.hojeISO());
+        const sel = document.getElementById('pc-trimestre');
+        if (t && sel) sel.value = t + 'º Trimestre';
+    });
 }
 
 // MODO DISTRIBUIÇÃO: abaixo do nível 4 → tela de aviso; direção → faixa no topo com atalho para a Central
