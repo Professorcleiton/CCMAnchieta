@@ -55,6 +55,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','contraturno.
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','whatsapp.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','agendamentos.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','modo-distribuicao.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','usuarios-disciplinas.gs'),'utf8'),ctx);
 const G=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
 const P=b=>{const o=ctx.doPost({parameter:{},postData:{contents:JSON.stringify(b)}}).getContent();try{return JSON.parse(o)}catch(e){return o}};
 // --- acesso anônimo bloqueado
@@ -736,5 +737,16 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert.notStrictEqual(G({aba:'alunos',token:tAna}).status,'bloqueado');
   assert.strictEqual(P({operacao:'MDI_ENCERRAR',token:tdir}).status,'error','já encerrado');
   console.log('✔ modo distribuição (bloqueio, horários publicados, encerrar e publicar)');
+}
+// ---------------- Disciplinas dos professores (usuarios-disciplinas.gs)
+{
+  const U=S['Usuários'].rows; const linha=U.findIndex((r,i)=>i>0&&r[0]); const email=String(U[linha][0]);
+  const antes=U[linha].slice();
+  assert.strictEqual(P({operacao:'USU_DISCIPLINAS',token:tAna,itens:[{email,disciplinas:'X'}]}).status,'forbidden');
+  const R=P({operacao:'USU_DISCIPLINAS',token:tdir,itens:[{email:email.toUpperCase(),disciplinas:'Matemática, Física'},{email:'ninguem@x',disciplinas:'Arte'}]});
+  assert.strictEqual(R.status,'success'); assert.strictEqual(R.gravados,1); assert.deepStrictEqual(R.naoAchados,['ninguem@x']);
+  assert.strictEqual(U[linha][9],'Matemática, Física');
+  U[linha].forEach((v,c)=>{ if(c!==9) assert.deepStrictEqual(v,antes[c],'coluna '+c+' não muda'); });
+  console.log('✔ disciplinas dos professores gravadas sem mexer no resto');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');

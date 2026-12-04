@@ -205,7 +205,8 @@
         document.getElementById('conteudo').innerHTML =
             '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;"><div><h2>1. Professores</h2>' +
             '<p class="sub">Cadastre quem chegou, atualize disciplinas e preferências e desative quem saiu (o histórico continua). Vínculo (QPM/PSS) e carga (20/40) ficam no <a href="#" onclick="abrirQuadro();return false;">Quadro de professores do mapa</a>.</p></div>' +
-            '<button class="btn verde" onclick="editarUsuario(null)"><i class="fa-solid fa-user-plus"></i> Novo usuário</button></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn azul" onclick="preencherDisciplinas()" title="Usa as aulas de cada professor na grade de horários"><i class="fa-solid fa-wand-magic-sparkles"></i> Preencher disciplinas pelas aulas atuais</button>' +
+            '<button class="btn verde" onclick="editarUsuario(null)"><i class="fa-solid fa-user-plus"></i> Novo usuário</button></div></div>' +
             '<div id="form-usuario"></div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;"><input type="search" placeholder="Buscar nome, e-mail ou disciplina" value="' + esc(filtro.texto) + '" oninput="filtro.texto=this.value;desenharProfessores();this.focus()" style="flex:1;min-width:220px;" aria-label="Buscar">' +
             '<select onchange="filtro.tipo=this.value;desenharProfessores()" aria-label="Mostrar"><option value="prof"' + (filtro.tipo === 'prof' ? ' selected' : '') + '>Professores ativos</option><option value="todos"' + (filtro.tipo === 'todos' ? ' selected' : '') + '>Todos os usuários</option><option value="off"' + (filtro.tipo === 'off' ? ' selected' : '') + '>Desativados</option></select></div>' +
@@ -285,13 +286,67 @@
         desenharSeletorDisc();
     }
     function tirarDisc(i) { discSel.splice(i, 1); desenharSeletorDisc(); }
+    /** A planilha pode devolver a data de nascimento como texto de data do JavaScript: volta para dd/mm/aaaa. */
+    function dataNascSegura(v) {
+        const t = String(v || '').trim();
+        if (!/GMT|T\d{2}:\d{2}/.test(t)) return t;
+        const d = new Date(t);
+        return isNaN(d) ? t : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+    }
+
+    // ------------------------------------------------------------ preencher disciplinas pela grade
+    function sugestaoDisciplinas() {
+        const porProf = {};
+        horarios.forEach(h => {
+            if (!h.professor || !h.disciplina) return;
+            const d = /^Robótica \(contraturno\)$/i.test(h.disciplina) ? 'Robótica' : h.disciplina;
+            const k = norm(h.professor);
+            (porProf[k] = porProf[k] || new Set()).add(d);
+        });
+        const mudancas = [], semAulas = [];
+        usuarios.filter(u => /prof/i.test(u.setor) && (u.nivel || 0) > 0).forEach(u => {
+            const daGrade = porProf[norm(u.nome)];
+            if (!daGrade) { if (!u.disciplinas) semAulas.push(u.nome); return; }
+            const atuais = separarDisciplinas(u.disciplinas);
+            const novas = [...daGrade].filter(d => !atuais.some(a => norm(a) === norm(d))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            if (novas.length) mudancas.push({ u, atuais, novas, final: atuais.concat(novas) });
+        });
+        return { mudancas, semAulas };
+    }
+    function preencherDisciplinas() {
+        const { mudancas, semAulas } = sugestaoDisciplinas();
+        const fundo = document.createElement('div');
+        fundo.className = 'fundo';
+        fundo.innerHTML = '<div class="janela" style="width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;" role="dialog" aria-modal="true" aria-label="Preencher disciplinas">' +
+            '<h2><i class="fa-solid fa-wand-magic-sparkles"></i> Preencher disciplinas pelas aulas atuais</h2>' +
+            '<p class="sub">Cada professor recebe as disciplinas que dá na grade de horários. O que já está cadastrado continua; só entram as que faltam.</p>' +
+            '<div style="overflow:auto;flex:1;">' + (mudancas.length ? '<table><thead><tr><th>Professor</th><th>Já cadastradas</th><th>Vão entrar</th></tr></thead><tbody>' +
+                mudancas.map(m => '<tr><td><b>' + esc(m.u.nome) + '</b></td><td><small>' + (m.atuais.length ? esc(m.atuais.join(', ')) : '—') + '</small></td><td>' + m.novas.map(d => '<span class="tag t-ok" style="margin:1px;display:inline-block;">' + esc(d) + '</span>').join(' ') + '</td></tr>').join('') + '</tbody></table>'
+                : '<p style="color:#15803d;font-weight:700;">✅ Todos os professores já têm as disciplinas que dão na grade.</p>') +
+            (semAulas.length ? '<p style="font-size:13px;color:#b45309;margin-top:10px;">Sem aulas na grade e sem disciplinas (preencha à mão): ' + esc(semAulas.join(', ')) + '</p>' : '') + '</div>' +
+            '<p id="pd-erro" style="color:#b91c1c;font-size:13px;min-height:16px;"></p>' +
+            '<div style="display:flex;gap:10px;justify-content:flex-end;"><button class="btn cinza" id="pd-nao">' + (mudancas.length ? 'Cancelar' : 'Fechar') + '</button>' +
+            (mudancas.length ? '<button class="btn verde" id="pd-sim">Gravar ' + mudancas.length + ' professor(es)</button>' : '') + '</div></div>';
+        document.body.appendChild(fundo);
+        fundo.querySelector('#pd-nao').onclick = () => fundo.remove();
+        const sim = fundo.querySelector('#pd-sim');
+        if (sim) sim.onclick = async () => {
+            sim.disabled = true; sim.textContent = 'Gravando…';
+            const r = await postar({ operacao: 'USU_DISCIPLINAS', itens: mudancas.map(m => ({ email: m.u.email, disciplinas: m.final.join(', ') })) }).catch(() => ({}));
+            if (r.status !== 'success') { fundo.querySelector('#pd-erro').textContent = '❌ ' + (r.message || 'Não foi possível gravar. O arquivo usuarios-disciplinas.gs já foi instalado?'); sim.disabled = false; sim.textContent = 'Tentar de novo'; return; }
+            fundo.remove();
+            alert('✅ Disciplinas gravadas para ' + r.gravados + ' professor(es).');
+            await recarregar();
+        };
+    }
+
     async function salvarUsuario() {
         const v = id => document.getElementById(id).value.trim();
         const erro = document.getElementById('f-erro');
         const u = editando >= 0 ? usuarios[editando] : {};
         const corpo = { operacao: 'USER_SALVAR', email: v('f-email').toLowerCase(), nome: v('f-nome'), setor: v('f-setor'), nivel: v('f-nivel'),
             turno_pref: v('f-turno'), geminadas: v('f-gem'), disciplinas: discSel.join(', '), restricoes: v('f-restr'),
-            max_aulas: u.max_aulas || 12, data_nasc: u.data_nasc || '', senha: v('f-senha') };
+            max_aulas: u.max_aulas || 12, data_nasc: dataNascSegura(u.data_nasc), senha: v('f-senha') };
         if (!corpo.nome || !/^[^@\s]+@[^@\s]+$/.test(corpo.email)) { erro.textContent = 'Preencha o nome e um e-mail válido.'; return; }
         if (editando < 0 && corpo.senha.length < 6) { erro.textContent = 'Defina uma senha inicial com pelo menos 6 caracteres.'; return; }
         if (corpo.senha && corpo.senha.length < 6) { erro.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
@@ -307,7 +362,7 @@
         const u = usuarios[i];
         if (!confirm(pergunta)) return;
         const r = await postar({ operacao: 'USER_SALVAR', email: u.email, nome: u.nome, setor: u.setor, nivel: String(nivel), turno_pref: u.turno_pref || 'Ambos',
-            geminadas: u.geminadas || 'Não', disciplinas: u.disciplinas || '', restricoes: u.restricoes || '', max_aulas: u.max_aulas || 12, data_nasc: u.data_nasc || '' });
+            geminadas: u.geminadas || 'Não', disciplinas: u.disciplinas || '', restricoes: u.restricoes || '', max_aulas: u.max_aulas || 12, data_nasc: dataNascSegura(u.data_nasc) });
         if (r.status !== 'success' && r.status !== 'updated') { alert('❌ ' + (r.message || 'Não foi possível salvar.')); return; }
         await recarregar();
     }
