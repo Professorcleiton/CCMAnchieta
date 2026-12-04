@@ -232,6 +232,25 @@
                 '<span><b>' + esc(t.codigo) + '</b> → padrão: <b>' + esc(padrao || '— sem destino —') + '</b> · ' + alunos.length + ' alunos</span>' +
                 '<span style="margin-left:auto;">Todos aprovados vão para: <select id="vir-todos" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;"><option value="">(padrão da turma)</option>' +
                 opcoes.map(o => '<option>' + esc(o) + '</option>').join('') + '</select> <button onclick="viradaAplicarTodos()" style="background:#d1fae5;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;">Aplicar</button></span></div>';
+            // espalhar os alunos da turma por várias turmas do ano novo (ex.: 7D → 8A, 8B, 8C)
+            const serieProx = (parseInt(t.codigo, 10) || 0) + 1;
+            const sugeridas = opcoes.filter(o => serieProx > 1 && serieProx <= 9 && parseInt(o, 10) === serieProx);
+            if (!espalharDest[turmaSit]) espalharDest[turmaSit] = padrao === 'ESCOLHA' || !padrao ? sugeridas : [];
+            const outros = {};
+            plano.alunos.forEach(x => { if (x.de !== turmaSit && x.destino) outros[x.destino] = (outros[x.destino] || 0) + 1; });
+            const daqui = {};
+            plano.alunos.forEach(x => { if (x.de === turmaSit && x.destino) daqui[x.destino] = (daqui[x.destino] || 0) + 1; });
+            h += '<details style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;"' + (padrao === 'ESCOLHA' ? ' open' : '') + '>' +
+                '<summary style="cursor:pointer;font-weight:bold;color:#047857;">🔀 Espalhar os alunos de ' + esc(t.codigo) + ' por várias turmas</summary>' +
+                '<p style="margin:8px 0;color:#475569;">Marque as turmas de destino. Os aprovados são divididos para as turmas ficarem com quantidades parecidas, contando também quem vem de outras turmas. Depois dá para trocar um ou outro aluno na tabela.</p>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' + opcoes.map(o => {
+                    const on = espalharDest[turmaSit].includes(o);
+                    return '<label style="border:1px solid ' + (on ? '#059669' : '#cbd5e1') + ';background:' + (on ? '#d1fae5' : 'white') + ';padding:4px 8px;border-radius:6px;cursor:pointer;">' +
+                        '<input type="checkbox" ' + (on ? 'checked ' : '') + 'onchange="viradaEspalharDestino(\'' + esc(o) + '\', this.checked)"> ' + esc(o) +
+                        ' <small style="color:#64748b;">(' + ((outros[o] || 0) + (daqui[o] || 0)) + ')</small></label>';
+                }).join('') + '</div>' +
+                '<button onclick="viradaEspalhar()" style="background:#059669;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:bold;">Espalhar ' + alunos.length + ' alunos</button>' +
+                ' <small style="color:#64748b;">Entre parênteses: quantos alunos cada turma terá.</small></details>';
             h += '<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="background:#d1fae5;"><th style="padding:6px;text-align:left;">Aluno</th><th style="padding:6px;width:160px;">Situação</th><th style="padding:6px;width:170px;">Destino</th></tr>';
             alunos.forEach(a => {
                 const k = norm(a.nome) + '|' + a.codigo;
@@ -267,6 +286,34 @@
         if (campo === 'situacao' && !(valor === 'Aprovado' || valor === 'Retido')) s.destino = '';
         marcar(2);
         desenharSituacoes();
+    }
+
+    let espalharDest = {};      // turma atual → turmas de destino marcadas
+    function espalharDestino(o, on) {
+        const l = espalharDest[turmaSit] = (espalharDest[turmaSit] || []).filter(x => x !== o);
+        if (on) l.push(o);
+        desenharSituacoes();
+    }
+    /** Divide os aprovados da turma entre os destinos marcados, equilibrando com quem já vai para lá. */
+    function espalhar() {
+        const dest = (espalharDest[turmaSit] || []).slice();
+        if (dest.length < 2) { alert('Marque pelo menos duas turmas de destino.'); return; }
+        const plano = planejar(D.alunos, D.turmasAtuais, D.turmasProximas, sit);
+        const cont = {};
+        dest.forEach(d => { cont[d] = 0; });
+        plano.alunos.forEach(x => { if (x.de !== turmaSit && x.destino && cont[x.destino] !== undefined) cont[x.destino]++; });
+        const alunos = D.alunos.filter(a => a.codigo === turmaSit).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        let n = 0;
+        alunos.forEach(a => {
+            const k = norm(a.nome) + '|' + a.codigo;
+            const s = sit[k] = sit[k] || { nome: a.nome, turma: a.codigo, situacao: 'Aprovado', destino: '' };
+            if (s.situacao !== 'Aprovado') return;
+            const alvo = dest.slice().sort((x, y) => cont[x] - cont[y] || dest.indexOf(x) - dest.indexOf(y))[0];
+            s.destino = alvo; cont[alvo]++; n++;
+        });
+        marcar(2);
+        desenharSituacoes();
+        aviso('🔀 ' + n + ' alunos espalhados: ' + dest.map(d => d + ' fica com ' + cont[d]).join(', ') + '. Confira e salve.');
     }
 
     function aplicarTodos() {
@@ -426,7 +473,7 @@
         abrirVirada, fecharVirada,
         viradaIrPara: irPara, viradaEditar: editar, viradaAdicionar: adicionar, viradaRemover: remover,
         viradaSalvarTurmas: salvarTurmas, viradaTurmaSit: t => { turmaSit = t; desenharSituacoes(); },
-        viradaSit: mudarSit, viradaAplicarTodos: aplicarTodos, viradaSalvarSituacoes: salvarSituacoes,
+        viradaSit: mudarSit, viradaAplicarTodos: aplicarTodos, viradaEspalhar: espalhar, viradaEspalharDestino: espalharDestino, viradaSalvarSituacoes: salvarSituacoes,
         viradaFiltroSerie: s => { filtroSerie = s; desenharMatriz(); }, viradaMatriz: editarMatriz, viradaSalvarMatriz: salvarMatriz,
         viradaExecutar: executar, viradaDesfazer: desfazer
     });
