@@ -100,6 +100,7 @@ var SEG_NIVEL_MINIMO = {
   'CTR_PROFESSOR': 4,
   'AGE_RESERVAR': 1,
   'MDI_INICIAR': 4,
+  'USU_DISCIPLINAS': 4,
   'MDI_ENCERRAR': 4,
   'AGE_CANCELAR': 1,
   'CTR_AVANCAR': 4,
@@ -252,6 +253,7 @@ function doPost(e) {
     var negado = SEG_checarPermissao_(sessao, op, 'POST', corpo);
     if (negado) return negado;
 
+    if (op === 'USU_DISCIPLINAS' && typeof USU_salvarDisciplinas_ === 'function') return SEG_json_(USU_salvarDisciplinas_(sessao, corpo));
     if (op === 'MDI_INICIAR' && typeof MDI_iniciar_ === 'function') return SEG_json_(MDI_iniciar_(sessao, corpo));
     if (op === 'MDI_ENCERRAR' && typeof MDI_encerrar_ === 'function') return SEG_json_(MDI_encerrar_(sessao));
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v36'; // v36: espalhar alunos na virada
+const CACHE_NAME = 'siga-cache-v37'; // v37: preencher disciplinas pelos horários
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
