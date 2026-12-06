@@ -292,8 +292,9 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     const fd = H.aulasDoMapa(estado, '1FD', []);
     assert.strictEqual(fd[0].aulas, 5, '3 aulas não presenciais ficam fora da grade');
     assert(fd[2].contraturno && !fd[1].contraturno, 'parte "tarde" de turma da manhã vai para o contraturno');
+    assert(fd[0].contraturno, 'Prática de Formação (estágio) vai sempre para o contraturno');
     assert.strictEqual(H.turnoNoMapa(estado, '1fd'), 'Manhã');
-    assert.deepStrictEqual(H.aulasParaTurno(fd, true, null).map(a => a.disciplina), ['Educ Inclus']);
+    assert.deepStrictEqual(H.aulasParaTurno(fd, true, null).map(a => a.disciplina), ['PRATIC FORM', 'PRATIC FORM', 'PRATIC FORM', 'PRATIC FORM', 'PRATIC FORM', 'Educ Inclus']);
 
     // os dois professores precisam estar livres: Bia já está no 7A na Segunda 1ª
     const outras = [{ turno: 'Manhã', turma: '7A', dia: 'Segunda', aula: '1ª', disciplina: 'Arte', professor: 'Bia', local: '' }];
@@ -325,7 +326,9 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     };
     turmas.forEach(t => rodar(t, H.turnoNoMapa(base, t), false));
     turmas.forEach(t => rodar(t, H.turnoNoMapa(base, t) === 'Manhã' ? 'Tarde' : 'Manhã', true));
-    assert.strictEqual(todas.length, 21 * 30 + 16, '630 aulas no turno + 16 da FD no contraturno');
+    assert.strictEqual(todas.filter(h => h.turno !== H.turnoNoMapa(base, h.turma)).length, 17, 'Prática de Formação (5 por turma) + 2 partes "tarde" no contraturno');
+    assert(todas.filter(h => /PRATIC/.test(h.disciplina)).every(h => h.turno !== H.turnoNoMapa(base, h.turma)), 'estágio sempre no contraturno');
+    assert.strictEqual(todas.length, 645);
     console.log('✔ turma dividida, aulas não presenciais, contraturno da FD e mapa 2026 inteiro');
 }
 console.log('HORÁRIOS: TODOS OS TESTES PASSARAM —', escola.length, 'aulas distribuídas sem conflito');

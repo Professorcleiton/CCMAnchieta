@@ -149,7 +149,7 @@
             const partes = (c.partes || []).filter(p => parseInt(p.aulas, 10) || /\d/.test(String(p.rotulo || '')));
             // Turma dividida: partes iguais ("2" e "2", "5p 3np" e "5p 3np") = dois professores AO MESMO TEMPO
             const dividida = partes.length > 1 && !partes.some(p => /\+/.test(String(p.rotulo || ''))) &&
-                partes.every(p => String(p.rotulo || '').trim() === String(partes[0].rotulo || '').trim() && (parseInt(p.aulas, 10) || 0) === (parseInt(partes[0].aulas, 10) || 0) && String(p.obs || '') === String(partes[0].obs || ''));
+                partes.every(p => String(p.rotulo || '').trim() === String(partes[0].rotulo || '').trim() && (parseInt(p.aulas, 10) || 0) === (parseInt(partes[0].aulas, 10) || 0));
             (dividida ? [partes[0]] : partes).forEach(p => {
                 const rot = String(p.rotulo || '');
                 let n = parseInt(p.aulas, 10) || (rot.match(/\d+/g) || []).reduce((s, x) => s + parseInt(x, 10), 0);
@@ -158,9 +158,11 @@
                 const nomeMapa = disc[c.disciplina] || c.disciplina;
                 const item = { disciplina: nomeNaGrade(nomeMapa, conhecidos), disciplinaMapa: nomeMapa, professor: (p.professor && prof[p.professor]) || '', aulas: n };
                 if (dividida) item.professor2 = partes.slice(1).map(x => (x.professor && prof[x.professor]) || '').filter(Boolean).join(' / ');
-                // parte marcada para o outro turno ("tarde" numa turma da manhã): vai para o contraturno
-                const obs = norm(p.obs || '');
+                // parte marcada para o outro turno ("tarde" numa turma da manhã) e estágio/prática de formação
+                // (obrigatórios do curso, sempre no contraturno)
+                const obs = norm((dividida ? partes.map(x => x.obs || '').join(' ') : p.obs) || '');
                 if (turnoT && ((turnoT === 'Manhã' && /tarde|contraturno/.test(obs)) || (turnoT === 'Tarde' && /manha|contraturno/.test(obs)))) item.contraturno = true;
+                if (ehEstagio(nomeMapa)) item.contraturno = true;
                 lista.push(item);
             });
         });
@@ -179,6 +181,8 @@
         });
         return r;
     }
+    /** Estágio / Prática de Formação: aulas obrigatórias do curso feitas no contraturno. */
+    function ehEstagio(nome) { return /pratic\w*\.? ?form|pratica de formacao|estagio/.test(norm(nome).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ')); }
     /** Turno da turma pelo grupo do mapa ("Ens. Fund. – Tarde" → Tarde). */
     function turnoNoMapa(estado, turma) {
         const t = String(turma || '').toUpperCase().replace(/\s+/g, '');
