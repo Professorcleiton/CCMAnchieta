@@ -294,6 +294,9 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     assert(fd[2].contraturno && !fd[1].contraturno, 'parte "tarde" de turma da manhã vai para o contraturno');
     assert(fd[0].contraturno, 'Prática de Formação (estágio) vai sempre para o contraturno');
     assert.strictEqual(H.turnoNoMapa(estado, '1fd'), 'Manhã');
+    const ag = { grupos: [{ nome: 'Téc. Agronegócio – Manhã', turmas: ['1AGRO', '1NEM'] }], disciplinas: [{ id: 'E', nome: 'L. Espanhola' }],
+        celulas: [{ turma: '1AGRO', disciplina: 'E', partes: [{ rotulo: '4', aulas: 4 }] }, { turma: '1NEM', disciplina: 'E', partes: [{ rotulo: '2', aulas: 2 }] }] };
+    assert(H.aulasDoMapa(ag, '1AGRO', [])[0].contraturno && !H.aulasDoMapa(ag, '1NEM', [])[0].contraturno, 'Espanhol no contraturno só no Agronegócio');
     assert.deepStrictEqual(H.aulasParaTurno(fd, true, null).map(a => a.disciplina), ['PRATIC FORM', 'PRATIC FORM', 'PRATIC FORM', 'PRATIC FORM', 'PRATIC FORM', 'Educ Inclus']);
 
     // os dois professores precisam estar livres: Bia já está no 7A na Segunda 1ª
