@@ -5,7 +5,7 @@
     <script src="siga-core.js?v=15"></script>
     <script src="distribuicao-nucleo.js?v=2"></script>
     <script src="calendario.js?v=1"></script>
-    <script src="horarios-gestao.js?v=7"></script>
+    <script src="horarios-gestao.js?v=8"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Central de Distribuição | SIGA</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -444,14 +444,24 @@
             const conhecidos = [...new Set(horarios.map(h => h.disciplina).filter(Boolean))];
             let incompletas = [], diverg = 0;
             (E.turmas || []).forEach(t => {
-                if (/^ROB/i.test(t.codigo)) return;
-                const aulas = HN.expandirAtribuidas(HN.aulasDoMapa(E, t.codigo, conhecidos));
-                if (!aulas.length) return;
-                const g = HN.gradeVazia();
-                horarios.filter(h => String(h.turma).toUpperCase() === String(t.codigo).toUpperCase()).forEach(h => { if (g[h.dia] && g[h.dia][h.aula]) g[h.dia][h.aula] = { disciplina: h.disciplina, professor: h.professor, local: h.local }; });
-                const c = HN.compararComGrade(aulas, g);
-                if (c.faltam.length) incompletas.push(t.codigo + ' (' + c.faltam.length + ')');
-                diverg += c.divergencias.length;
+                if (/^(ROB|SRM-)/i.test(t.codigo)) return;
+                const atr = HN.aulasDoMapa(E, t.codigo, conhecidos);
+                if (!atr.length) return;
+                // turno da turma e contraturno (ex.: Formação de Docentes) conferidos separados
+                const turnoT = HN.turnoNoMapa(E, t.codigo);
+                const gradeDe = turno => {
+                    const g = HN.gradeVazia();
+                    horarios.filter(h => String(h.turma).toUpperCase() === String(t.codigo).toUpperCase() && (!turnoT || (turno === turnoT ? h.turno === turnoT : h.turno !== turnoT)))
+                        .forEach(h => { if (g[h.dia] && g[h.dia][h.aula]) g[h.dia][h.aula] = { disciplina: h.disciplina, professor: h.professor, local: h.local }; });
+                    return g;
+                };
+                const gT = gradeDe(turnoT);
+                let falta = HN.compararComGrade(HN.aulasParaTurno(atr, false, null), gT);
+                const fc = turnoT ? HN.compararComGrade(HN.aulasParaTurno(atr, true, gT), gradeDe('contra')).faltam.length : 0;
+                const passa = Math.max(0, HN.aulasParaTurno(atr, false, null).length - 30);
+                const n = Math.max(0, falta.faltam.length - passa) + fc;
+                if (n) incompletas.push(t.codigo + ' (' + n + ')');
+                diverg += falta.divergencias.length;
             });
             status[3] = { txt: incompletas.length ? incompletas.length + ' turma(s) com aulas faltando' : 'todas as turmas montadas', cls: incompletas.length ? 'pend' : 'ok' };
             if (incompletas.length) pendencias.push({ passo: 3, nivel: 'erro', txt: incompletas.length + ' turma(s) com aulas atribuídas fora da grade', det: incompletas.slice(0, 10).join(', ') + (incompletas.length > 10 ? '…' : '') });
