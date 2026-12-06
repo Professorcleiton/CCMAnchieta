@@ -274,4 +274,58 @@ assert.strictEqual(H.sugerirHA('Zé', escolaHA, sug.concat([{ turno: 'Manhã', d
     assert.strictEqual(g.Segunda['1ª'].professor_apoio, 'Paula'); assert.strictEqual(g.Segunda['2ª'].professor_apoio, 'Outro'); assert.strictEqual(g.Terça['1ª'].professor_apoio, '');
     console.log('✔ Sala de Recursos (uma turma por vez) e PAEE como apoio');
 }
+{
+    // Mapa real: turma dividida (2 professores ao mesmo tempo), aulas não presenciais e contraturno da Formação de Docentes
+    const estado = {
+        grupos: [{ nome: 'Ens. Fund. Manhã', turmas: ['6A'] }, { nome: 'Form. Docente – Manhã', turmas: ['1FD'] }],
+        disciplinas: [{ id: 'L', nome: 'Leitura RecPort' }, { id: 'P', nome: 'PRATIC FORM' }, { id: 'I', nome: 'Educ Inclus' }, { id: 'M', nome: 'Mat.' }],
+        professores: [{ id: 'a', nome: 'Ana' }, { id: 'b', nome: 'Bia' }, { id: 'c', nome: 'Caio' }],
+        celulas: [
+            { turma: '6A', disciplina: 'L', partes: [{ rotulo: '2', aulas: 2, professor: 'a' }, { rotulo: '2', aulas: 2, professor: 'b' }] },
+            { turma: '6A', disciplina: 'M', partes: [{ rotulo: '3+2', aulas: 3, professor: 'c' }, { rotulo: '2', aulas: 2 }] },
+            { turma: '1FD', disciplina: 'P', partes: [{ rotulo: '5p 3np', aulas: 8, professor: 'a' }, { rotulo: '5p 3np', aulas: 8, professor: 'b' }] },
+            { turma: '1FD', disciplina: 'I', partes: [{ rotulo: '2p', aulas: 2 }, { rotulo: '1p', aulas: 1, obs: 'tarde' }] }
+        ]
+    };
+    const at = H.aulasDoMapa(estado, '6A', []);
+    assert.deepStrictEqual(at.map(a => a.disciplinaMapa + ':' + a.aulas + ':' + a.professor + (a.professor2 ? '+' + a.professor2 : '')), ['Leitura RecPort:2:Ana+Bia', 'Mat.:3:Caio', 'Mat.:2:'], 'turma dividida conta uma vez; 3+2 continua em sequência');
+    const fd = H.aulasDoMapa(estado, '1FD', []);
+    assert.strictEqual(fd[0].aulas, 5, '3 aulas não presenciais ficam fora da grade');
+    assert(fd[2].contraturno && !fd[1].contraturno, 'parte "tarde" de turma da manhã vai para o contraturno');
+    assert.strictEqual(H.turnoNoMapa(estado, '1fd'), 'Manhã');
+    assert.deepStrictEqual(H.aulasParaTurno(fd, true, null).map(a => a.disciplina), ['Educ Inclus']);
+
+    // os dois professores precisam estar livres: Bia já está no 7A na Segunda 1ª
+    const outras = [{ turno: 'Manhã', turma: '7A', dia: 'Segunda', aula: '1ª', disciplina: 'Arte', professor: 'Bia', local: '' }];
+    const r = H.distribuirAulas(H.expandirAtribuidas([at[0]]), { turma: '6A', turno: 'Manhã', outras, todasDoProfessor: outras, cfg: { recursos: [], disciplinas: [] }, professores: [{ nome: 'Ana' }, { nome: 'Bia' }], horasAtividade: [] });
+    assert.strictEqual(r.sobraram.length, 0);
+    assert.strictEqual(r.grade.Segunda['1ª'].disciplina, '', 'não coloca onde a segunda professora está ocupada');
+    H.DIAS.forEach(d => H.AULAS.forEach(a => { const c = r.grade[d][a]; if (c.disciplina) assert.strictEqual(c.professor_apoio, 'Bia'); }));
+
+    // mais de 30 aulas: o excesso vai para o contraturno, conforme o que já está na grade do turno
+    const muitas = [{ disciplina: 'X', professor: '', aulas: 32 }];
+    assert.strictEqual(H.aulasParaTurno(muitas, false, null).length, 32);
+    assert.strictEqual(H.aulasParaTurno(muitas, true, null).length, 2);
+
+    // tamanho das turmas de 2027 pela turma de origem
+    assert.deepStrictEqual(H.contagemDoAnoSeguinte(['6A', '8A', '2FD', '3ANEM'], { '7A': 30, '1FD': 20, '2NEM': 40 }), { '8A': 30, '2FD': 20, '3ANEM': 40 });
+
+    // mapa 2026 completo com dois laboratórios: tudo cabe (turno + contraturno da FD)
+    const base = require('../dados/mapa-distribuicao-2026.json');
+    const turmas = [].concat(...base.grupos.map(g => g.turmas));
+    const cfgL = H.comLabRobotica({ recursos: [{ recurso: 'Lab. Informática 1', simultaneas: 1 }, { recurso: 'Lab. Informática 2', simultaneas: 1 }], disciplinas: [] });
+    let todas = [];
+    const rodar = (t, turno, noContra) => {
+        const gT = H.gradeVazia(); todas.filter(h => h.turma === t && h.turno === H.turnoNoMapa(base, t)).forEach(h => { gT[h.dia][h.aula] = h; });
+        const aulas = H.aulasParaTurno(H.aulasDoMapa(base, t, []), noContra, noContra ? gT : null);
+        aulas.forEach(a => { if (/^EDC/.test(a.disciplina)) { a.local = 'Lab. Informática 1'; a.alternativas = ['Lab. Informática 2']; } });
+        const rr = H.distribuirAulas(aulas, { turma: t, turno, outras: todas, todasDoProfessor: todas, cfg: cfgL, professores: [], horasAtividade: [] });
+        assert(rr.sobraram.length <= (noContra ? 0 : Math.max(0, aulas.length - 30)), t + ' coube');
+        H.DIAS.forEach(d => H.AULAS.forEach(a => { const c = rr.grade[d][a]; if (c.disciplina) todas.push(Object.assign({ turno, turma: t, dia: d, aula: a }, c)); }));
+    };
+    turmas.forEach(t => rodar(t, H.turnoNoMapa(base, t), false));
+    turmas.forEach(t => rodar(t, H.turnoNoMapa(base, t) === 'Manhã' ? 'Tarde' : 'Manhã', true));
+    assert.strictEqual(todas.length, 21 * 30 + 16, '630 aulas no turno + 16 da FD no contraturno');
+    console.log('✔ turma dividida, aulas não presenciais, contraturno da FD e mapa 2026 inteiro');
+}
 console.log('HORÁRIOS: TODOS OS TESTES PASSARAM —', escola.length, 'aulas distribuídas sem conflito');

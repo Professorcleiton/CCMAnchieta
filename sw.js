@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v39'; // v39: PAEE e Sala de Recursos
+const CACHE_NAME = 'siga-cache-v40'; // v40: turma dividida e contraturno da FD
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

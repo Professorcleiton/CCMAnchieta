@@ -144,14 +144,64 @@
         (estado.disciplinas || []).forEach(d => { disc[d.id || d.codigo] = d.nome; });
         (estado.professores || []).forEach(p => { prof[p.id] = p.nome; });
         const lista = [];
-        estado.celulas.filter(c => String(c.turma).toUpperCase().replace(/\s+/g, '') === t).forEach(c => (c.partes || []).forEach(p => {
-            const n = parseInt(p.aulas, 10) || (String(p.rotulo || '').match(/\d+/g) || []).reduce((s, x) => s + parseInt(x, 10), 0);
-            if (!n) return;
-            const nomeMapa = disc[c.disciplina] || c.disciplina;
-            lista.push({ disciplina: nomeNaGrade(nomeMapa, conhecidos), disciplinaMapa: nomeMapa, professor: (p.professor && prof[p.professor]) || '', aulas: n });
-        }));
+        const turnoT = turnoNoMapa(estado, t);
+        estado.celulas.filter(c => String(c.turma).toUpperCase().replace(/\s+/g, '') === t).forEach(c => {
+            const partes = (c.partes || []).filter(p => parseInt(p.aulas, 10) || /\d/.test(String(p.rotulo || '')));
+            // Turma dividida: partes iguais ("2" e "2", "5p 3np" e "5p 3np") = dois professores AO MESMO TEMPO
+            const dividida = partes.length > 1 && !partes.some(p => /\+/.test(String(p.rotulo || ''))) &&
+                partes.every(p => String(p.rotulo || '').trim() === String(partes[0].rotulo || '').trim() && (parseInt(p.aulas, 10) || 0) === (parseInt(partes[0].aulas, 10) || 0) && String(p.obs || '') === String(partes[0].obs || ''));
+            (dividida ? [partes[0]] : partes).forEach(p => {
+                const rot = String(p.rotulo || '');
+                let n = parseInt(p.aulas, 10) || (rot.match(/\d+/g) || []).reduce((s, x) => s + parseInt(x, 10), 0);
+                n -= parseInt((rot.match(/(\d+)\s*np\b/i) || [])[1], 10) || 0;   // não presenciais não entram na grade
+                if (n <= 0) return;
+                const nomeMapa = disc[c.disciplina] || c.disciplina;
+                const item = { disciplina: nomeNaGrade(nomeMapa, conhecidos), disciplinaMapa: nomeMapa, professor: (p.professor && prof[p.professor]) || '', aulas: n };
+                if (dividida) item.professor2 = partes.slice(1).map(x => (x.professor && prof[x.professor]) || '').filter(Boolean).join(' / ');
+                // parte marcada para o outro turno ("tarde" numa turma da manhã): vai para o contraturno
+                const obs = norm(p.obs || '');
+                if (turnoT && ((turnoT === 'Manhã' && /tarde|contraturno/.test(obs)) || (turnoT === 'Tarde' && /manha|contraturno/.test(obs)))) item.contraturno = true;
+                lista.push(item);
+            });
+        });
         return lista;
     }
+    /** Tamanho previsto das turmas do ano seguinte pela turma de origem (8A ← 7A, 2FD ← 1FD, 3ANEM ← 2ANEM/2NEM). */
+    function contagemDoAnoSeguinte(turmas, hoje) {
+        const r = {};
+        turmas.forEach(t => {
+            const m = t.match(/^(\d)(.*)$/);
+            if (!m || +m[1] < 2) return;
+            const ant = (+m[1] - 1) + m[2];
+            const alt = (+m[1] - 1) + m[2].replace(/^[A-Z](?=[A-Z]{2,})/, '');
+            const n = hoje[ant] || hoje[alt];
+            if (n) r[t] = n;
+        });
+        return r;
+    }
+    /** Turno da turma pelo grupo do mapa ("Ens. Fund. – Tarde" → Tarde). */
+    function turnoNoMapa(estado, turma) {
+        const t = String(turma || '').toUpperCase().replace(/\s+/g, '');
+        const g = ((estado && estado.grupos) || []).find(x => (x.turmas || []).some(c => String(c).toUpperCase().replace(/\s+/g, '') === t));
+        if (!g) return '';
+        return /tarde/i.test(g.nome || '') ? 'Tarde' : /manh/i.test(g.nome || '') ? 'Manhã' : '';
+    }
+    /**
+     * Separa as aulas do mapa entre o turno da turma e o contraturno.
+     * Turno da turma: até 30 (o que passar disso vai para o contraturno, conforme o que já estiver na grade do turno).
+     * gradeDoTurno: grade já salva no turno da turma (para saber o que sobrou).
+     */
+    function aulasParaTurno(atribuidas, ehContraturnoDaTurma, gradeDoTurno) {
+        const aulas = expandirAtribuidas(atribuidas);
+        const doTurno = aulas.filter(a => !a.contraturno), fora = aulas.filter(a => a.contraturno);
+        if (!ehContraturnoDaTurma) return doTurno;
+        const vagas = DIAS.length * AULAS.length;
+        const passa = doTurno.length - vagas;
+        let excesso = [];
+        if (passa > 0) excesso = (gradeDoTurno && temAulas(gradeDoTurno) ? compararComGrade(doTurno, gradeDoTurno).faltam : doTurno.slice(vagas)).slice(0, passa);
+        return fora.concat(excesso);
+    }
+    function temAulas(g) { return DIAS.some(d => AULAS.some(a => g[d] && g[d][a] && g[d][a].disciplina)); }
     function turmaNoMapa(estado, turma) {
         const t = String(turma || '').toUpperCase().replace(/\s+/g, '');
         return !!(estado && (estado.celulas || []).some(c => String(c.turma).toUpperCase().replace(/\s+/g, '') === t));
@@ -159,7 +209,7 @@
     /** Expande para uma aula por item: [{disciplina, professor, local:''}]. */
     function expandirAtribuidas(atribuidas) {
         const aulas = [];
-        atribuidas.forEach(a => { for (let i = 0; i < a.aulas; i++) aulas.push({ disciplina: a.disciplina, professor: a.professor, local: a.local || '' }); });
+        atribuidas.forEach(a => { for (let i = 0; i < a.aulas; i++) aulas.push(Object.assign({ disciplina: a.disciplina, professor: a.professor, local: a.local || '' }, a.professor2 ? { professor2: a.professor2 } : {}, a.contraturno ? { contraturno: true } : {})); });
         return aulas;
     }
     /**
@@ -408,11 +458,15 @@
         professores.forEach(p => { perfil[norm(p.nome)] = p; });
         const carga = cargaBase(ctx.todasDoProfessor || outras, horasAtividade, turma, turno);
 
+        const segundos = a => String(a.professor2 || a.professor_apoio || '').split(' / ').filter(Boolean);
         const livre = (dia, aula, a) => {
             if (grade[dia][aula].disciplina) return false;
-            const k = dia + '|' + aula, prof = norm(a.professor), aqui = ocup[k] || [];
-            if (prof) {
-                if (aqui.some(o => norm(o.professor) === prof || norm(o.professor_apoio) === prof)) return false;
+            const k = dia + '|' + aula, aqui = ocup[k] || [];
+            // turma dividida: os dois professores precisam estar livres no mesmo horário
+            for (const nome of [a.professor].concat(segundos(a))) {
+                const prof = norm(nome);
+                if (!prof) continue;
+                if (aqui.some(o => norm(o.professor) === prof || String(o.professor_apoio || '').split(' / ').some(x => norm(x) === prof))) return false;
                 if (ha[prof + '|' + dia + '|' + aula]) return false;
                 const p = perfil[prof];
                 if ((carga.dia[prof + '|' + dia] || 0) >= LIMITE_DIA || (carga.semana[prof] || 0) >= LIMITE_SEMANA) return false;
@@ -428,14 +482,14 @@
         };
         const noDia = (dia, disc) => AULAS.filter(a => grade[dia][a].disciplina === disc).length;
         const colocar = (dia, aula, a) => {
-            grade[dia][aula] = { disciplina: a.disciplina, professor: a.professor || '', local: (a.localEscolhido !== undefined ? a.localEscolhido : a.local) || '' };
-            if (a.professor) { const n = norm(a.professor); carga.dia[n + '|' + dia] = (carga.dia[n + '|' + dia] || 0) + 1; carga.semana[n] = (carga.semana[n] || 0) + 1; }
+            grade[dia][aula] = { disciplina: a.disciplina, professor: a.professor || '', local: (a.localEscolhido !== undefined ? a.localEscolhido : a.local) || '', professor_apoio: segundos(a).join(' / ') };
+            [a.professor].concat(segundos(a)).forEach(nome => { if (!nome) return; const n = norm(nome); carga.dia[n + '|' + dia] = (carga.dia[n + '|' + dia] || 0) + 1; carga.semana[n] = (carga.semana[n] || 0) + 1; });
         };
 
         // Agrupa por disciplina+professor; recursos e professores mais ocupados primeiro
         const grupos = {};
         aulas.forEach(a => {
-            const k = a.disciplina + '|' + (a.professor || '');
+            const k = a.disciplina + '|' + (a.professor || '') + '|' + (a.professor2 || '');
             (grupos[k] = grupos[k] || { disciplina: a.disciplina, professor: a.professor || '', itens: [] }).itens.push(a);
         });
         const ocupacaoProf = p => outras.filter(o => norm(o.professor) === norm(p)).length;
@@ -489,8 +543,8 @@
 
         function retirar(dia, aula) {
             const c = grade[dia][aula];
-            if (c.professor) { const n = norm(c.professor); carga.dia[n + '|' + dia] = Math.max(0, (carga.dia[n + '|' + dia] || 0) - 1); carga.semana[n] = Math.max(0, (carga.semana[n] || 0) - 1); }
-            grade[dia][aula] = { disciplina: '', professor: '', local: '' };
+            [c.professor].concat(segundos(c)).forEach(nome => { if (!nome) return; const n = norm(nome); carga.dia[n + '|' + dia] = Math.max(0, (carga.dia[n + '|' + dia] || 0) - 1); carga.semana[n] = Math.max(0, (carga.semana[n] || 0) - 1); });
+            grade[dia][aula] = { disciplina: '', professor: '', local: '', professor_apoio: '' };
             return c;
         }
         function geminada(dia, aula) {
@@ -588,7 +642,7 @@
     }
 
     const nucleo = { LIMITE_DIA, LIMITE_SEMANA, cargaBase, haEsperada, aulasDoProfessor, regencia, sugerirHA, DIAS, AULAS, HORARIOS_FIXOS, norm, listaDisciplinas, recursoDoLocal, serieDaTurma, regraDaDisciplina,
-        analisarGrade, sugerirProfessor, distribuirAulas, gradeVazia, nomeNaGrade, aulasDoMapa, turmaNoMapa, expandirAtribuidas, compararComGrade, escolherLab, comLabRobotica, ehContraturno, ehSRM, turnoContraturno, turmasContraturno, aulasContraturno, colocarApoioEmTodas, LAB_ROBOTICA, DISC_CONTRATURNO, SALA_RECURSOS };
+        analisarGrade, sugerirProfessor, distribuirAulas, gradeVazia, nomeNaGrade, aulasDoMapa, turmaNoMapa, expandirAtribuidas, compararComGrade, turnoNoMapa, aulasParaTurno, contagemDoAnoSeguinte, escolherLab, comLabRobotica, ehContraturno, ehSRM, turnoContraturno, turmasContraturno, aulasContraturno, colocarApoioEmTodas, LAB_ROBOTICA, DISC_CONTRATURNO, SALA_RECURSOS };
     if (typeof module !== 'undefined' && module.exports) { module.exports = nucleo; return; }
     global.HorariosNucleo = nucleo;
 
@@ -628,7 +682,7 @@
             if (!(mapa && mapa.estado) && mapa && mapa.anoAtual) mapa = await getJSON('aba=distrib_dados&ano=' + mapa.anoAtual).catch(() => null);
             if (mapa && mapa.estado) {
                 turmasContraturno(mapa.estado).forEach(t => { est.contra[t.codigo] = t; });
-                est.mapa = mapa.estado; est.mapaAno = mapa.ano || null;
+                est.mapa = mapa.estado; est.mapaAno = mapa.ano || null; est.mapaAnoAtual = mapa.anoAtual || null;
             }
         } catch (e) { /* sem mapa: só as turmas ROB já salvas nos horários */ }
         // turmas de robótica cadastradas pelos PDFs da SEED (tela Turmas de Robótica), com o professor de lá
@@ -717,7 +771,9 @@
         }
         // turno em que a turma já tem aulas (robótica do contraturno: turno do próprio código)
         const ja = est.todas.find(h => h.turma === est.turma);
-        if (ja && ja.turno) document.getElementById('gestao-turno').value = ja.turno;
+        const doMapa = turnoNoMapa(est.mapa, est.turma);
+        if (doMapa) document.getElementById('gestao-turno').value = doMapa;
+        else if (ja && ja.turno) document.getElementById('gestao-turno').value = ja.turno;
         else if (ehContraturno(est.turma) && turnoDaTurmaContra(est.turma)) document.getElementById('gestao-turno').value = turnoDaTurmaContra(est.turma);
         carregarGradeEdicao(true);
     }
@@ -840,15 +896,19 @@
         const cmp = compararComGrade(aulas, est.grade);
         const grupos = {};
         cmp.faltam.forEach(a => {
-            const k = a.disciplina + '|' + a.professor + '|' + (a.local || '');
-            (grupos[k] = grupos[k] || { disciplina: a.disciplina, professor: a.professor, local: a.local || '', alternativas: a.alternativas || [], n: 0 }).n++;
+            const k = a.disciplina + '|' + a.professor + '|' + (a.professor2 || '') + '|' + (a.local || '');
+            (grupos[k] = grupos[k] || { disciplina: a.disciplina, professor: a.professor, professor2: a.professor2 || '', local: a.local || '', alternativas: a.alternativas || [], n: 0 }).n++;
         });
         const lista = Object.values(grupos);
         est.bandeja = lista;
         if (est.bandejaSel && !lista.some(g => g.disciplina === est.bandejaSel.disciplina && g.professor === est.bandejaSel.professor && g.local === est.bandejaSel.local)) est.bandejaSel = null;
         const total = aulas.length, ok = total - cmp.faltam.length - cmp.divergencias.length;
+        const turnoT = turnoNoMapa(est.mapa, est.turma), vagas = DIAS.length * AULAS.length;
+        const avisoContra = turnoT && est.turno === turnoT && total > vagas
+            ? ' <span style="color:#b45309;font-weight:normal;">· ' + (total - vagas) + ' passam das 30 e vão para o contraturno (' + (turnoT === 'Manhã' ? 'Tarde' : 'Manhã') + '): deixe de fora as que você quer no contraturno</span>'
+            : (turnoT && est.turno !== turnoT ? ' <span style="color:#0f766e;font-weight:normal;">· contraturno da turma</span>' : '');
         let h = '<div style="background:#faf5ff;border:1px solid #ddd6fe;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:13px;">';
-        h += '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;"><b style="color:#6d28d9;">📋 Atribuição do mapa de ' + esc(est.mapaAno || 'distribuição') + ': ' + ok + ' de ' + total + ' aulas na grade</b>' +
+        h += '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;"><b style="color:#6d28d9;">📋 Atribuição do mapa de ' + esc(est.mapaAno || 'distribuição') + ': ' + ok + ' de ' + total + ' aulas na grade' + avisoContra + '</b>' +
             (cmp.faltam.length ? '<span style="color:#6d28d9;">Clique numa aula e depois em <b>⬇ Colocar</b> num horário vago, ou use ⚡ Auto-Preencher.</span>' : '<span style="color:#15803d;font-weight:bold;">✅ Todas as aulas atribuídas estão na grade.</span>') + '</div>';
         if (lista.length) {
             h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">';
@@ -886,7 +946,7 @@
             const usado = l => est.todas.filter(h => h.turno === est.turno && h.turma !== est.turma && h.dia === dia && h.aula === aula && recursoDoLocal(h.local, est.cfg.recursos) === recursoDoLocal(l, est.cfg.recursos)).length;
             local = [g.local].concat(g.alternativas).find(l => usado(l) < (limite[recursoDoLocal(l, est.cfg.recursos)] || 1)) || g.local;
         }
-        est.grade[dia][aula] = Object.assign({}, est.grade[dia][aula], { disciplina: g.disciplina, professor: g.professor, local });
+        est.grade[dia][aula] = Object.assign({}, est.grade[dia][aula], { disciplina: g.disciplina, professor: g.professor, local }, g.professor2 ? { professor_apoio: g.professor2 } : {});
         est.alterado = true;
         renderizarGrade();
     }
@@ -1083,12 +1143,31 @@
     // aplica as regras de recurso (ex.: Matemática 1 aula/semana no laboratório)
     /** Aulas atribuídas no mapa, com laboratório/recurso conforme as regras e o tamanho da turma. */
     function aulasAtribuidasDaTurma() {
-        const aulas = aplicarRegrasRecurso(expandirAtribuidas(aulasDoMapa(est.mapa, est.turma, disciplinasConhecidas())));
-        const lab = escolherLab(est.turma, est.alunosPorTurma, est.cfg.recursos);
+        // turno da turma (até 30 aulas) ou contraturno (partes marcadas + o que passou de 30, ex.: Formação de Docentes)
+        const turnoT = turnoNoMapa(est.mapa, est.turma);
+        const noContra = !!turnoT && est.turno !== turnoT;
+        let gradeT = null;
+        if (noContra) {
+            gradeT = gradeVazia();
+            est.todas.filter(h => h.turma === est.turma && h.turno === turnoT && gradeT[h.dia] && gradeT[h.dia][h.aula]).forEach(h => {
+                gradeT[h.dia][h.aula] = { disciplina: h.disciplina || '', professor: h.professor || '', local: h.local || '', professor_apoio: h.professor_apoio || '' };
+            });
+        }
+        const aulas = aplicarRegrasRecurso(aulasParaTurno(aulasDoMapa(est.mapa, est.turma, disciplinasConhecidas()), noContra, gradeT));
+        const lab = escolherLab(est.turma, contagemParaLabs(), est.cfg.recursos);
         if (lab) aulas.forEach(a => { if (ehLabInformatica(a.local, est.cfg.recursos)) { a.local = lab.preferido; a.alternativas = lab.alternativas; } });
         return aulas;
     }
 
+    /**
+     * Nº de alunos por turma para dividir os dois laboratórios. Montando o ano seguinte
+     * (antes da virada), a 8A de 2027 tem o tamanho da 7A de hoje.
+     */
+    function contagemParaLabs() {
+        const hoje = est.alunosPorTurma || {};
+        if (!(est.mapa && est.mapaAno && est.mapaAnoAtual && est.mapaAno > est.mapaAnoAtual)) return hoje;
+        return contagemDoAnoSeguinte((est.mapa.turmas || []).map(t => String(t.codigo || '').toUpperCase()), hoje);
+    }
     function aplicarRegrasRecurso(aulas) {
         const porDisc = {};
         aulas.forEach(a => (porDisc[a.disciplina] = porDisc[a.disciplina] || []).push(a));
@@ -1130,10 +1209,21 @@
         }
         if (gradeInicial) ctx.gradeInicial = gradeInicial;
         const r = distribuirAulas(aulas, ctx);
-        Object.keys(apoio).forEach(k => { const [d, a] = k.split('|'); r.grade[d][a].professor_apoio = apoio[k]; });
+        Object.keys(apoio).forEach(k => { const [d, a] = k.split('|'); if (!r.grade[d][a].professor_apoio) r.grade[d][a].professor_apoio = apoio[k]; });
         est.grade = r.grade;
         est.alterado = true;
         renderizarGrade();
+        // turma com mais de 30 aulas (ex.: Formação de Docentes): o que passa vai para o contraturno
+        const turnoT = doMapa ? turnoNoMapa(est.mapa, est.turma) : '';
+        if (turnoT && turnoT === est.turno) {
+            const doMapaTodas = expandirAtribuidas(aulasDoMapa(est.mapa, est.turma, disciplinasConhecidas()));
+            const paraContra = doMapaTodas.filter(a => a.contraturno).length + Math.max(0, doMapaTodas.filter(a => !a.contraturno).length - DIAS.length * AULAS.length);
+            if (paraContra && r.sobraram.length <= Math.max(0, doMapaTodas.filter(a => !a.contraturno).length - DIAS.length * AULAS.length)) {
+                const outro = turnoT === 'Manhã' ? 'Tarde' : 'Manhã';
+                alert('✅ Grade do turno montada (' + turnoT + ').\n\n' + paraContra + ' aula(s) desta turma são no CONTRATURNO.\nDepois de salvar, troque o turno para "' + outro + '" e use o Auto-Preencher de novo: ele monta só essas aulas.');
+                return;
+            }
+        }
         if (r.sobraram.length) {
             alert('⚠️ ' + r.sobraram.length + ' aula(s) não couberam sem conflito:\n\n' + r.sobraram.map(a => a.disciplina + (a.professor ? ' (' + a.professor + ')' : '')).join('\n') + '\n\nColoque-as à mão nos horários vagos (verdes).');
         } else {
