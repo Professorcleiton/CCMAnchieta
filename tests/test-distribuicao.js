@@ -38,7 +38,7 @@ assert(!e.celulas.some(c => c.turma === '2AGRO' && c.disciplina === '704'), 'Art
 assert(e.grupos.find(g => g.nome.startsWith('Téc.')).curso.includes('2523'));
 assert.strictEqual(e.professores.length, 1, 'só professores do cadastro');
 assert.strictEqual(e.turmas.find(t => t.codigo === '1FD').rotulo, '1ªA FD'); assert.strictEqual(e.turmas.find(t => t.codigo === '1NEM').rotulo, '1ªA');
-assert.strictEqual(e.funcoes.length, 8, '10 funções de 2026 − 2 de robótica (viraram turmas)');
+assert.strictEqual(e.funcoes.length, 9, '10 funções de 2026 − 2 de robótica (viraram turmas) + Sala de Recursos da manhã');
 
 // 2027 com as turmas da Virada (9D nova, 7D fechada)
 e = N.montarAno(base, [{ codigo: '6A', turno: 'Manhã' }, { codigo: '9D', turno: 'Tarde' }, { codigo: '3ANEM', turno: 'Manhã' }, { codigo: '2AGRO', turno: 'Manhã' }], usuarios);
@@ -90,5 +90,7 @@ console.log('DISTRIBUIÇÃO DE AULAS: TODOS OS TESTES PASSARAM —', base.celula
     assert(!v.celulas.some(c => c.disciplina === '1394' && /AGRO/.test(c.turma)), 'sem Espanhol no Agronegócio');
     assert.deepStrictEqual(v.celulas.find(c => c.turma === '1AGRO' && c.disciplina === '4602').partes, [{ rotulo: '2p 1np', aulas: 3 }], 'Adm e Econ. Rural: 1 não presencial');
     assert.deepStrictEqual(v.celulas.find(c => c.turma === '2AGRO' && c.disciplina === '6617').partes, [{ rotulo: '2p 1np', aulas: 3 }], 'Cadeias Prod. I: 1 não presencial');
-    console.log('✔ ajustes de 2027 (3ª FD, Agronegócio)');
+    const srm = v.funcoes.filter(f => f.funcao === 'Sala de Recursos').map(f => f.turno + ':' + f.horas).sort();
+    assert.deepStrictEqual(srm, ['Manhã:15', 'Tarde:15'], 'Sala de Recursos de manhã e à tarde, 15h cada');
+    console.log('✔ ajustes de 2027 (3ª FD, Agronegócio, Sala de Recursos)');
 }

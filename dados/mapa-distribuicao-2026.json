@@ -3768,6 +3768,17 @@
     }
    ],
    "motivo": "Prática de Formação da 3ª FD passa a ter 5 aulas (sem as 3 não presenciais)"
+  },
+  {
+   "funcao": "Sala de Recursos",
+   "turno": "Manhã",
+   "horas": 15,
+   "motivo": "Sala de Recursos nos dois períodos, 15h cada"
+  },
+  {
+   "funcao": "Sala de Recursos",
+   "turno": "Tarde",
+   "horas": 15
   }
  ]
 }

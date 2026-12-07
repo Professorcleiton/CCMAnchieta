@@ -149,6 +149,13 @@
             });
         }
 
+        // outras funções do ano novo (ex.: Sala de Recursos também de manhã)
+        (base.ajustesProximoAno || []).filter(aj => aj.funcao).forEach(aj => {
+            const f = funcoes.find(x => x.funcao === aj.funcao && x.turno === aj.turno);
+            if (f) f.horas = aj.horas;
+            else funcoes.push({ funcao: aj.funcao, turno: aj.turno, horas: aj.horas, professor: '' });
+        });
+
         return {
             versaoMapa: 1, criadoDe: base.ano,
             grupos: gruposOrd,
