@@ -114,6 +114,7 @@ var SEG_NIVEL_MINIMO = {
   'virada_dados': 4,
   'alunos_importar': 4,
   'ALU_IMPORTAR': 4,
+  'ALU_SINCRONIZAR': 4,
   'planejamento_ano': 3,
   'VIRADA_SALVAR_TURMAS': 4,
   'VIRADA_SALVAR_MATRIZ': 4,
@@ -288,6 +289,7 @@ function doPost(e) {
     if (op === 'HA_SALVAR' && typeof HOR_salvarHA_ === 'function') return SEG_json_(HOR_salvarHA_(sessao, corpo));
     if (op === 'RECURSOS_SALVAR' && typeof HOR_salvarRecursos_ === 'function') return SEG_json_(HOR_salvarRecursos_(sessao, corpo));
     if (op === 'ALU_IMPORTAR' && typeof ALU_importar_ === 'function') return SEG_json_(ALU_importar_(sessao, corpo));
+    if (op === 'ALU_SINCRONIZAR' && typeof ALU_sincronizar_ === 'function') return SEG_json_(ALU_sincronizar_(sessao, corpo));
     if (op === 'DISTRIB_SALVAR' && typeof DIS_salvar_ === 'function') return SEG_json_(DIS_salvar_(sessao, corpo));
     if (/^CTR_/.test(op) && typeof CTR_importar_ === 'function') {
       if (op === 'CTR_IMPORTAR') return SEG_json_(CTR_importar_(sessao, corpo));

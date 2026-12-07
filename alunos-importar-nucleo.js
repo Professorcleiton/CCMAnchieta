@@ -66,7 +66,67 @@
         });
     }
 
-    const nucleo = { norm, lerLista, conferir };
+    const tokens = n => norm(n).split(' ').filter(p => p && !/^(DA|DE|DO|DAS|DOS|E)$/.test(p));
+
+    /** Acha o aluno do cadastro que corresponde ao nome lido (e como: cgm, exato, cortado, parecido). */
+    function casar(l, cadastrados, idx) {
+        if (l.id && idx.porId[l.id]) {
+            const a = idx.porId[l.id];
+            return { aluno: a, como: norm(a.nome) === norm(l.nome) ? 'exato' : 'cgm' };
+        }
+        if (idx.porNome[norm(l.nome)]) return { aluno: idx.porNome[norm(l.nome)], como: 'exato' };
+        // a SEED corta nomes longos: começo igual e único = mesmo aluno
+        if (tokens(l.nome).length >= 3) {
+            const c = cadastrados.filter(a => norm(a.nome).startsWith(norm(l.nome)) || norm(l.nome).startsWith(norm(a.nome) + ' '));
+            if (c.length === 1) return { aluno: c[0], como: 'cortado' };
+        }
+        const t = tokens(l.nome);
+        const pont = cadastrados.map(a => {
+            const x = tokens(a.nome);
+            if (!x.length || x[0] !== t[0]) return null;
+            const comuns = x.filter(p => t.includes(p)).length;
+            return { a, s: comuns / Math.max(x.length, t.length) + (x[x.length - 1] === t[t.length - 1] ? 0.15 : 0) };
+        }).filter(x => x && x.s >= 0.6).sort((a, b) => b.s - a.s);
+        if (pont.length && (!pont[1] || pont[0].s - pont[1].s >= 0.15)) return { aluno: pont[0].a, como: 'parecido' };
+        return null;
+    }
+
+    /**
+     * Compara a lista da SEED de UMA turma com o cadastro do SIGA.
+     * Devolve grupos: entrar, mover (está em outra turma), parecido (nome diferente: mesma pessoa?),
+     * sair (transferido no PDF, ou na turma do SIGA e fora da lista) e fica (nada a fazer).
+     * Cada item já vem com "marcado" no valor mais seguro.
+     */
+    function comparar(lidos, cadastrados, turma) {
+        turma = String(turma || '').toUpperCase();
+        const idx = { porNome: {}, porId: {} };
+        (cadastrados || []).forEach(a => { idx.porNome[norm(a.nome)] = a; if (a.id) idx.porId[String(a.id)] = a; });
+        const g = { entrar: [], mover: [], parecido: [], sair: [], fica: [] };
+        const usados = new Set();
+        lidos.forEach(l => {
+            const m = casar(l, cadastrados || [], idx);
+            if (m) usados.add(m.aluno);
+            if (l.situacao) {   // transferido/desistente na lista da SEED
+                if (m && (m.aluno.codigo || '') === turma) g.sair.push({ nome: m.aluno.nome, codigo: m.aluno.codigo, motivo: l.situacao + ' na lista da SEED', marcado: true });
+                return;
+            }
+            if (!m) { g.entrar.push({ id: l.id, nome: l.nome, marcado: true }); return; }
+            const outraTurma = (m.aluno.codigo || '') !== turma;
+            if (m.como === 'exato') {
+                if (outraTurma) g.mover.push({ nome: m.aluno.nome, de: m.aluno.codigo || '', marcado: true });
+                else g.fica.push({ nome: m.aluno.nome });
+                return;
+            }
+            // nome diferente (corrigido, cortado ou parecido): por padrão é a mesma pessoa e o nome do SIGA fica
+            g.parecido.push({ lido: l.nome, id: l.id, nome: m.aluno.nome, de: m.aluno.codigo || '', como: m.como, outraTurma, acao: 'mesmo' });
+        });
+        (cadastrados || []).filter(a => (a.codigo || '') === turma && !usados.has(a)).forEach(a => {
+            g.sair.push({ nome: a.nome, codigo: a.codigo, motivo: 'não está na lista da SEED', marcado: false });
+        });
+        return g;
+    }
+
+    const nucleo = { norm, lerLista, conferir, comparar };
     if (typeof module !== 'undefined' && module.exports) module.exports = nucleo;
     else global.AlunosImportar = nucleo;
 })(typeof window !== 'undefined' ? window : globalThis);

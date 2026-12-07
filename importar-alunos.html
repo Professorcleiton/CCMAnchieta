@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
     <script src="contraturno-nucleo.js?v=3"></script>
-    <script src="alunos-importar-nucleo.js?v=1"></script>
+    <script src="alunos-importar-nucleo.js?v=2"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Importar alunos | SIGA</title>
+    <title>Importar e atualizar turmas | SIGA</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -39,15 +39,15 @@
 </head>
 <body>
     <header>
-        <h1><i class="fa-solid fa-file-import"></i> Importar alunos (turma inteira)</h1>
+        <h1><i class="fa-solid fa-file-import"></i> Importar ou atualizar uma turma</h1>
         <a href="restrito.html"><i class="fa-solid fa-arrow-left"></i> Voltar ao SIGA</a>
     </header>
     <main>
         <div class="aviso" id="info">Carregando…</div>
 
         <div class="card">
-            <h2><span class="passo">1</span>Turma que vai receber os alunos</h2>
-            <div class="linha"><select id="turma" onchange="redesenhar()"></select><span id="turma-info" style="font-size:13px;color:#64748b;"></span></div>
+            <h2><span class="passo">1</span>Turma</h2>
+            <div class="linha"><select id="turma" onchange="comparar()"></select><span id="turma-info" style="font-size:13px;color:#64748b;"></span></div>
         </div>
 
         <div class="card">
@@ -65,8 +65,8 @@
         </div>
 
         <div class="card" id="previa" style="display:none;">
-            <h2><span class="passo">3</span>Confira e cadastre</h2>
-            <p style="font-size:13px;color:#475569;">Só os marcados são cadastrados. Dá para corrigir o nome clicando nele. Quem já está no SIGA (em qualquer turma) não é cadastrado de novo.</p>
+            <h2><span class="passo">3</span>Confira o que muda na turma</h2>
+            <p style="font-size:13px;color:#475569;">O SIGA comparou a lista com o cadastro. Só o que estiver marcado é feito. Nenhum aluno sai sem você marcar.</p>
             <div id="tabela"></div>
             <div class="linha" style="margin-top:12px;justify-content:flex-end;">
                 <button class="acao cinza" onclick="limpar()">Limpar</button>
@@ -78,7 +78,7 @@
     const APPS_SCRIPT_URL = SIGA_CONFIG.APPS_SCRIPT_URL;
     const esc = escaparHTML, A = window.AlunosImportar, N = window.ContraturnoNucleo;
     const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
-    let sessao = null, D = { turmas: [], alunos: [] }, lista = [];
+    let sessao = null, D = { turmas: [], alunos: [] };
 
     window.addEventListener('DOMContentLoaded', async () => {
         try { sessao = JSON.parse(sessionStorage.getItem('sgi_ccma_session') || localStorage.getItem('sgi_ccma_session') || 'null'); } catch (e) {}
@@ -130,51 +130,81 @@
         } catch (e) { alert('Não consegui ler ' + arq.name + '. Abra o PDF, copie a lista e cole no campo "cole a lista".'); }
         document.getElementById('arquivo').value = '';
     }
+    let lidos = [], G = null;
     function lerTexto(t) {
-        const lidos = A.lerLista(t);
+        lidos = A.lerLista(t);
         if (!lidos.length) { alert('Não encontrei nomes de alunos nesse texto.'); return; }
-        lista = A.conferir(lidos, D.alunos).map(a => Object.assign(a, { marcado: a.estado === 'novo' }));
+        comparar();
+    }
+    function turmaSel() { return D.turmas.find(x => x.codigo === document.getElementById('turma').value); }
+    function comparar() {
+        const t = turmaSel();
+        G = t && lidos.length ? A.comparar(lidos, D.alunos, t.codigo) : null;
         redesenhar();
     }
 
-    const ROTULO = { novo: 'novo', cadastrado: 'já no SIGA', id: 'CGM repetido', saiu: '' };
+    const caixa = (grupo, i, on, rotulo) => '<input type="checkbox" ' + (on ? 'checked ' : '') + 'onchange="G.' + grupo + '[' + i + '].marcado=this.checked;contar()" aria-label="' + esc(rotulo) + '">';
+    function bloco(titulo, cor, ajuda, linhas) {
+        if (!linhas) return '';
+        return '<h3 style="font-size:14px;margin:16px 0 4px;color:' + cor + ';">' + titulo + '</h3><p style="font-size:12px;color:#64748b;">' + ajuda + '</p><table>' + linhas + '</table>';
+    }
     function redesenhar() {
-        const t = D.turmas.find(x => x.codigo === document.getElementById('turma').value);
-        document.getElementById('turma-info').textContent = t ? (t.turno ? t.turno + ' · ' : '') + t.alunos + ' aluno(s) cadastrados hoje' : '';
+        const t = turmaSel();
+        document.getElementById('turma-info').textContent = t ? (t.turno ? t.turno + ' · ' : '') + t.alunos + ' aluno(s) no SIGA hoje' : '';
         const box = document.getElementById('previa');
-        if (!lista.length) { box.style.display = 'none'; return; }
+        if (!G) { box.style.display = 'none'; return; }
         box.style.display = 'block';
-        document.getElementById('tabela').innerHTML = '<table><tr><th style="width:34px;"><input type="checkbox" onchange="marcarTodos(this.checked)" aria-label="Marcar todos"></th><th style="width:36px;">Nº</th><th style="width:120px;">CGM</th><th>Nome</th><th style="width:160px;">Situação</th></tr>' +
-            lista.map((a, i) => '<tr><td><input type="checkbox" ' + (a.marcado ? 'checked ' : '') + (a.estado === 'cadastrado' ? 'disabled ' : '') + 'onchange="lista[' + i + '].marcado=this.checked;contar()" aria-label="Cadastrar ' + esc(a.nome) + '"></td>' +
-                '<td>' + (i + 1) + '</td><td>' + esc(a.id || '—') + '</td>' +
-                '<td><input class="nome-edit" value="' + esc(a.nome) + '" onchange="lista[' + i + '].nome=this.value.trim().toUpperCase()"></td>' +
-                '<td><span class="tag ' + a.estado + '">' + esc(a.estado === 'saiu' ? a.situacao : ROTULO[a.estado]) + '</span>' +
-                (a.estado === 'cadastrado' ? ' <small>' + esc(a.turmaAtual) + '</small>' : a.estado === 'id' ? ' <small>' + esc(a.outro) + '</small>' : '') + '</td></tr>').join('') + '</table>';
+        let h = '';
+        h += bloco('➕ Entram (' + G.entrar.length + ')', '#166534', 'Não estão no SIGA. São cadastrados nesta turma. Dá para corrigir o nome antes.',
+            G.entrar.map((a, i) => '<tr><td style="width:34px;">' + caixa('entrar', i, a.marcado, 'Cadastrar ' + a.nome) + '</td><td style="width:120px;">' + esc(a.id || '—') + '</td><td><input class="nome-edit" value="' + esc(a.nome) + '" onchange="G.entrar[' + i + '].nome=this.value.trim().toUpperCase()"></td></tr>').join(''));
+        h += bloco('🔀 Vêm de outra turma (' + G.mover.length + ')', '#1d4ed8', 'Já estão no SIGA em outra turma. São remanejados para esta, com o histórico.',
+            G.mover.map((a, i) => '<tr><td style="width:34px;">' + caixa('mover', i, a.marcado, 'Remanejar ' + a.nome) + '</td><td>' + esc(a.nome) + '</td><td style="width:180px;">' + esc(a.de || 'sem turma') + ' → ' + esc(t.codigo) + '</td></tr>').join(''));
+        h += bloco('🔎 Nome diferente (' + G.parecido.length + ')', '#92400e', 'Parece o mesmo aluno com o nome escrito de outro jeito. Escolha o que fazer.',
+            G.parecido.map((a, i) => '<tr><td><b>SEED:</b> ' + esc(a.lido) + '<br><b>SIGA:</b> ' + esc(a.nome) + ' <small>(' + esc(a.de || 'sem turma') + (a.como === 'cgm' ? ', mesmo CGM' : a.como === 'cortado' ? ', nome cortado pela SEED' : '') + ')</small></td>' +
+                '<td style="width:320px;"><select style="width:100%" onchange="G.parecido[' + i + '].acao=this.value;contar()">' +
+                '<option value="mesmo"' + (a.acao === 'mesmo' ? ' selected' : '') + '>Mesmo aluno: manter o nome do SIGA' + (a.outraTurma ? ' e trazer para esta turma' : '') + '</option>' +
+                '<option value="renomear"' + (a.acao === 'renomear' ? ' selected' : '') + '>Mesmo aluno: usar o nome da SEED' + (a.outraTurma ? ' e trazer' : '') + '</option>' +
+                '<option value="outro"' + (a.acao === 'outro' ? ' selected' : '') + '>Outro aluno: cadastrar como novo</option>' +
+                '<option value="nada"' + (a.acao === 'nada' ? ' selected' : '') + '>Não fazer nada</option></select></td></tr>').join(''));
+        h += bloco('➖ Saem (' + G.sair.length + ')', '#b91c1c', 'Transferidos na lista da SEED (já marcados) ou que estão nesta turma no SIGA e não aparecem na lista (marque só se saíram mesmo). Ficam guardados na aba Alunos_Saidas.',
+            G.sair.map((a, i) => '<tr><td style="width:34px;">' + caixa('sair', i, a.marcado, 'Tirar ' + a.nome) + '</td><td>' + esc(a.nome) + '</td><td style="width:260px;font-size:12px;color:#64748b;">' + esc(a.motivo) + '</td></tr>').join(''));
+        if (G.fica.length) h += '<p style="font-size:13px;color:#475569;margin-top:14px;">✓ ' + G.fica.length + ' aluno(s) iguais no SIGA e na lista: nada muda.</p>';
+        document.getElementById('tabela').innerHTML = h;
         contar();
     }
-    function marcarTodos(on) { lista.forEach(a => { if (a.estado !== 'cadastrado') a.marcado = on; }); redesenhar(); }
-    function contar() {
-        const n = lista.filter(a => a.marcado).length;
-        const t = D.turmas.find(x => x.codigo === document.getElementById('turma').value);
-        const b = document.getElementById('btn-cadastrar');
-        b.disabled = !n || !t;
-        b.innerHTML = '<i class="fa-solid fa-user-plus"></i> Cadastrar ' + n + ' aluno(s)' + (t ? ' em ' + esc(t.nome) : '');
+    function mudancas() {
+        const m = { entrar: G.entrar.filter(a => a.marcado).map(a => ({ id: a.id, nome: a.nome })),
+            mover: G.mover.filter(a => a.marcado).map(a => ({ nome: a.nome })), renomear: [], sair: G.sair.filter(a => a.marcado).map(a => ({ nome: a.nome, motivo: a.motivo })) };
+        G.parecido.forEach(a => {
+            if (a.acao === 'outro') m.entrar.push({ id: '', nome: a.lido });
+            if (a.acao === 'renomear') m.renomear.push({ de: a.nome, para: a.lido, id: a.id });
+            if ((a.acao === 'mesmo' || a.acao === 'renomear') && a.outraTurma) m.mover.push({ nome: a.acao === 'renomear' ? a.lido : a.nome });
+        });
+        return m;
     }
-    function limpar() { lista = []; document.getElementById('colado').value = ''; redesenhar(); }
+    function contar() {
+        const t = turmaSel(), b = document.getElementById('btn-cadastrar');
+        if (!G || !t) { b.disabled = true; return; }
+        const m = mudancas(), n = m.entrar.length + m.mover.length + m.renomear.length + m.sair.length;
+        b.disabled = !n;
+        b.innerHTML = '<i class="fa-solid fa-rotate"></i> Atualizar ' + esc(t.nome) + ': ' + [m.entrar.length + ' entram', m.mover.length + ' remanejados', m.renomear.length + ' nomes corrigidos', m.sair.length + ' saem'].join(', ');
+    }
+    function limpar() { lidos = []; G = null; document.getElementById('colado').value = ''; redesenhar(); }
 
     async function cadastrar() {
-        const t = D.turmas.find(x => x.codigo === document.getElementById('turma').value);
-        const marcados = lista.filter(a => a.marcado);
-        if (!t || !marcados.length) return;
-        if (!confirm('Cadastrar ' + marcados.length + ' aluno(s) em ' + t.nome + ' (' + D.ano + ')?')) return;
+        const t = turmaSel();
+        if (!t || !G) return;
+        const m = mudancas();
+        if (!confirm('Atualizar ' + t.nome + ' (' + D.ano + ')?\n\n' + m.entrar.length + ' entram\n' + m.mover.length + ' vêm de outra turma\n' + m.renomear.length + ' nomes corrigidos\n' + m.sair.length + ' saem da lista de alunos')) return;
         const b = document.getElementById('btn-cadastrar');
-        b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Cadastrando…';
+        b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Atualizando…';
         try {
             const r = await (await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
-                body: JSON.stringify({ operacao: 'ALU_IMPORTAR', turma_codigo: t.codigo, turma_nome: t.nome, alunos: marcados.map(a => ({ id: a.id, nome: a.nome })) }) })).json();
-            if (r.status !== 'success') throw new Error(r.message || 'Não foi possível cadastrar.');
-            alert('✅ ' + r.gravados + ' aluno(s) cadastrados em ' + t.nome + '.' + (r.pulados.length ? '\n\nNão cadastrados:\n' + r.pulados.map(p => '• ' + p.nome + ' (' + p.motivo + ')').join('\n') : ''));
-            lista = [];
+                body: JSON.stringify(Object.assign({ operacao: 'ALU_SINCRONIZAR', turma_codigo: t.codigo, turma_nome: t.nome }, m)) })).json();
+            if (r.status !== 'success') throw new Error(r.message || 'Não foi possível atualizar.');
+            alert('✅ ' + t.nome + ' atualizada: ' + r.entraram + ' entraram, ' + r.movidos + ' remanejados, ' + r.renomeados + ' nomes corrigidos, ' + r.sairam + ' saíram.' +
+                (r.pulados.length ? '\n\nNão feito:\n' + r.pulados.map(p => '• ' + p.nome + ' (' + p.motivo + ')').join('\n') : ''));
+            lidos = []; G = null;
             await carregar();
         } catch (e) { alert('❌ ' + e.message); contar(); }
     }
