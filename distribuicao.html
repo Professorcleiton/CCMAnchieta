@@ -394,7 +394,7 @@
             return `<option value="${esc(p.id)}"${p.id === atual ? ' selected' : ''}>${hab}${esc(p.nome)} — ${x.jornada}h${carga ? '/' + carga : ''}${alerta}</option>`;
         }).join('') + '</optgroup>' : '';
         const ord = l => l.sort((a, b) => (nomeDisc ? (N.habilitado(b, nomeDisc) - N.habilitado(a, nomeDisc)) : 0) || a.nome.localeCompare(b.nome, 'pt-BR'));
-        return '<option value="">— vaga —</option>' + grupo('QPM', ord(ativos.filter(p => p.vinculo === 'QPM'))) + grupo('PSS', ord(ativos.filter(p => p.vinculo === 'PSS'))) +
+        return '<option value="">— vaga —</option>' + (podeEditar ? '<option value="__novo__">➕ Professor novo (ainda sem cadastro)…</option>' : '') + grupo('QPM', ord(ativos.filter(p => p.vinculo === 'QPM'))) + grupo('PSS', ord(ativos.filter(p => p.vinculo === 'PSS'))) +
             grupo('Sem vínculo informado', ord(ativos.filter(p => p.vinculo !== 'QPM' && p.vinculo !== 'PSS')));
     }
 
@@ -576,9 +576,37 @@
         return '<div class="card"><h4>Professores destas células</h4>' + [...ids].map(id => cartaoProfessor(prof(id), t[id])).join('') + '</div>';
     }
 
-    function atribuirParte(d, t, i, id) { guardar(); celula(d, t).partes[i].professor = id || undefined; if (!id) delete celula(d, t).partes[i].professor; depoisDeMudar(); }
+    /**
+     * Dia da atribuição: professor que ainda não tem cadastro no SIGA. Entra no quadro do mapa só com o nome
+     * (vínculo e carga dá para ajustar depois no Quadro); o cadastro com e-mail e senha é feito depois na Central.
+     */
+    /** Professor do quadro que ainda não tem login no SIGA (nem pelo e-mail, nem pelo nome). */
+    function semCadastroSIGA(p) {
+        const us = meta.usuarios || [];
+        return !us.some(u => (p.email && String(u.email || '').toLowerCase() === String(p.email).toLowerCase()) || N.norm(u.nome) === N.norm(p.nome));
+    }
+    function professorNovo(nomeDisc) {
+        const nome = (prompt('Nome completo do professor novo:') || '').trim().replace(/\s+/g, ' ');
+        if (!nome) return '';
+        const ja = E.professores.find(p => N.norm(p.nome) === N.norm(nome));
+        if (ja) { alert(ja.nome + ' já está no quadro: as aulas vão para ele.'); return ja.id; }
+        const v = (prompt('Vínculo de ' + nome + ': digite QPM ou PSS', 'PSS') || 'PSS').trim().toUpperCase();
+        const vinculo = v.startsWith('Q') ? 'QPM' : 'PSS';
+        const carga = parseInt(prompt('Carga horária (20 ou 40). Deixe em branco se ainda não sabe.', vinculo === 'QPM' ? '20' : '') || '', 10);
+        const id = 'n-' + Date.now();
+        E.professores.push({ id, nome, email: '', vinculo, carga: carga > 0 ? Math.min(40, carga) : '', disciplinas: nomeDisc || '', ativo: true, semCadastro: true });
+        return id;
+    }
+    function atribuirParte(d, t, i, id) {
+        if (id === '__novo__') { id = professorNovo(disc(d).nome); if (!id) { desenharLateral(); return; } }
+        guardar(); celula(d, t).partes[i].professor = id || undefined; if (!id) delete celula(d, t).partes[i].professor; depoisDeMudar(); }
     function atribuirVarias(substituir) {
-        const id = document.getElementById('prof-varias').value;
+        let id = document.getElementById('prof-varias').value;
+        if (id === '__novo__') {
+            const nomes = [...new Set([...sel].map(k => disc(k.split('|')[0]).nome))];
+            id = professorNovo(nomes.length === 1 ? nomes[0] : '');
+            if (!id) return;
+        }
         guardar();
         sel.forEach(k => { const [d, t] = k.split('|'); const c = celula(d, t); if (!c) return; c.partes.forEach(p => { if (substituir || !p.professor) { if (id) p.professor = id; else delete p.professor; } }); });
         depoisDeMudar();
@@ -684,7 +712,7 @@
         lista.forEach(({ p, i }) => {
             const x = t[p.id] || { jornada: 0, celulas: 0 };
             h += `<tr style="${p.ativo === false ? 'opacity:.55;' : ''}"><td style="text-align:center;"><input type="checkbox" style="width:auto;" ${p.ativo !== false ? 'checked' : ''} onchange="editarProf(${i},'ativo',this.checked)"></td>
-                <td><input value="${esc(p.nome)}" onchange="editarProf(${i},'nome',this.value)"></td>
+                <td><input value="${esc(p.nome)}" onchange="editarProf(${i},'nome',this.value)">${semCadastroSIGA(p) ? '<small style="color:#b45309;">⚠️ ainda sem cadastro no SIGA</small>' : ''}</td>
                 <td style="width:90px;"><select onchange="editarProf(${i},'vinculo',this.value)"><option value="">—</option><option${p.vinculo === 'QPM' ? ' selected' : ''}>QPM</option><option${p.vinculo === 'PSS' ? ' selected' : ''}>PSS</option></select></td>
                 <td style="width:90px;"><input list="cargas" value="${esc(p.carga || '')}" placeholder="h" onchange="editarProf(${i},'carga',this.value)"></td>
                 <td><input value="${esc(p.disciplinas || '')}" placeholder="Matemática, Física" onchange="editarProf(${i},'disciplinas',this.value)"></td>

@@ -228,6 +228,7 @@
             '<p class="sub">Cadastre quem chegou, atualize disciplinas e preferências e desative quem saiu (o histórico continua). Vínculo (QPM/PSS) e carga (20/40) ficam no <a href="#" onclick="abrirQuadro();return false;">Quadro de professores do mapa</a>.</p></div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn azul" onclick="preencherDisciplinas()" title="Usa as aulas de cada professor na grade de horários"><i class="fa-solid fa-wand-magic-sparkles"></i> Preencher disciplinas pelas aulas atuais</button>' +
             '<button class="btn verde" onclick="editarUsuario(null)"><i class="fa-solid fa-user-plus"></i> Novo usuário</button></div></div>' +
+            avisoSemCadastro() +
             '<div id="form-usuario"></div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;"><input type="search" placeholder="Buscar nome, e-mail ou disciplina" value="' + esc(filtro.texto) + '" oninput="filtro.texto=this.value;desenharProfessores();this.focus()" style="flex:1;min-width:220px;" aria-label="Buscar">' +
             '<select onchange="filtro.tipo=this.value;desenharProfessores()" aria-label="Mostrar"><option value="prof"' + (filtro.tipo === 'prof' ? ' selected' : '') + '>Professores ativos</option><option value="todos"' + (filtro.tipo === 'todos' ? ' selected' : '') + '>Todos os usuários</option><option value="off"' + (filtro.tipo === 'off' ? ' selected' : '') + '>Desativados</option></select></div>' +
@@ -246,9 +247,34 @@
             '</tbody></table></div></div>';
         if (editando !== null) desenharForm();
     }
+    /** Professores que entraram no mapa (ex.: novos no dia da atribuição) e ainda não têm login no SIGA. */
+    function semCadastro() {
+        if (!mapa) return [];
+        return (mapa.estado.professores || []).filter(p => p.ativo !== false &&
+            !usuarios.some(u => (p.email && norm(u.email) === norm(p.email)) || norm(u.nome) === norm(p.nome)));
+    }
+    function avisoSemCadastro() {
+        const l = semCadastro();
+        if (!l.length) return '';
+        return '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px;">' +
+            '<b>⚠️ ' + l.length + ' professor(es) do mapa ainda sem cadastro no SIGA</b> (sem login, não veem os horários). Cadastre com o <b>mesmo nome</b> do mapa:' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' + l.map(p => '<button class="btn cinza" onclick="cadastrarDoMapa(\'' + esc(p.id) + '\')">➕ ' + esc(p.nome) + '</button>').join('') + '</div></div>';
+    }
+    let preenchido = null;
+    function cadastrarDoMapa(id) {
+        const p = (mapa.estado.professores || []).find(x => x.id === id);
+        if (!p) return;
+        const nomesDisc = {};
+        (mapa.estado.disciplinas || []).forEach(d => { nomesDisc[d.id] = d.nome; });
+        const daGrade = [...new Set(horarios.map(h => h.disciplina).filter(Boolean))];
+        const discs = [...new Set((mapa.estado.celulas || []).filter(c => c.partes.some(pt => pt.professor === id)).map(c => HN ? HN.nomeNaGrade(nomesDisc[c.disciplina] || c.disciplina, daGrade) : nomesDisc[c.disciplina]))];
+        preenchido = { nome: p.nome, disciplinas: discs.concat(separarDisciplinas(p.disciplinas)).filter((x, i, a) => x && a.indexOf(x) === i).join(', ') };
+        editarUsuario(null);
+    }
     function editarUsuario(i) { editando = i === null ? -1 : i; desenharForm(); document.getElementById('form-usuario').scrollIntoView({ behavior: 'smooth' }); }
     function desenharForm() {
-        const u = editando >= 0 ? usuarios[editando] : { email: '', nome: '', setor: 'professores', nivel: 2, turno_pref: 'Ambos', geminadas: 'Não', restricoes: '', disciplinas: '', max_aulas: 12, data_nasc: '' };
+        const u = editando >= 0 ? usuarios[editando] : Object.assign({ email: '', nome: '', setor: 'professores', nivel: 2, turno_pref: 'Ambos', geminadas: 'Não', restricoes: '', disciplinas: '', max_aulas: 12, data_nasc: '' }, preenchido || {});
+        preenchido = null;
         const novo = editando < 0;
         document.getElementById('form-usuario').innerHTML = '<div style="border:1px solid #bfdbfe;background:#f8fbff;border-radius:8px;padding:12px;margin-top:10px;">' +
             '<b>' + (novo ? 'Novo usuário' : 'Editar ' + esc(u.nome)) + '</b><div class="form" style="margin-top:10px;">' +
@@ -441,6 +467,8 @@
             const fora = (E.professores || []).filter(p => p.ativo !== false && ['aviso', 'falta'].includes(N.situacao(p, tot[p.id] || { jornada: 0 }).nivel));
             status[2] = { txt: (r.total - (r.vagas || 0)) + ' de ' + r.total + ' aulas atribuídas', cls: r.vagas ? 'pend' : 'ok' };
             if (r.vagas) pendencias.push({ passo: 2, nivel: 'erro', txt: r.vagas + ' aula(s) do mapa ainda sem professor' });
+            const sc = semCadastro();
+            if (sc.length) pendencias.push({ passo: 0, nivel: 'aviso', txt: sc.length + ' professor(es) do mapa sem cadastro no SIGA (não verão os horários)', det: sc.slice(0, 6).map(p => p.nome).join(', ') + (sc.length > 6 ? '…' : '') });
             if (acima.length) pendencias.push({ passo: 2, nivel: 'erro', txt: acima.length + ' professor(es) acima de 40h', det: acima.map(p => p.nome).join(', ') });
             if (fora.length) pendencias.push({ passo: 2, nivel: 'aviso', txt: fora.length + ' professor(es) com carga diferente da contratada', det: fora.slice(0, 6).map(p => p.nome).join(', ') + (fora.length > 6 ? '…' : '') });
             // horários: cada turma do mapa contra a grade montada
