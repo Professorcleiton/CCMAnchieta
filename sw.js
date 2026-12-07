@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v43'; // v43: importar alunos em lote
+const CACHE_NAME = 'siga-cache-v44'; // v44: atualizar turma pela lista da SEED
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

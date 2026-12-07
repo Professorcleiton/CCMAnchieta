@@ -5,6 +5,10 @@
  *  Rotas (seguranca.gs), só direção (nível 4):
  *    GET  ?aba=alunos_importar   → ano letivo, turmas do ano (mesmo as vazias) e alunos já cadastrados
  *    POST ALU_IMPORTAR { turma_codigo, turma_nome, alunos: [{ id, nome }] }
+ *    POST ALU_SINCRONIZAR { turma_codigo, turma_nome, entrar: [{id, nome}], mover: [{nome}],
+ *                           renomear: [{de, para, id}], sair: [{nome, motivo}] }
+ *         Atualiza a turma conforme a lista da SEED. Quem sai vai para a aba "Alunos_Saidas"
+ *         (data, ID, nome, turma, motivo, por) antes de sair da aba Alunos.
  *
  *  Grava na aba "Alunos" no mesmo formato do "Adicionar Novo Aluno":
  *    A ID | B Nome | C Turma (nome) | D Código | E Situação
@@ -89,4 +93,76 @@ function ALU_importar_(sessao, corpo) {
   }
   if (typeof SEG_auditar_ === 'function') SEG_auditar_(sessao, 'ALU_IMPORTAR', codigo + ': ' + novas.length + ' alunos');
   return { status: 'success', turma: codigo, gravados: novas.length, pulados: pulados };
+}
+
+/** POST ALU_SINCRONIZAR: atualizar a turma pela lista da SEED (só o que a direção marcou). */
+function ALU_sincronizar_(sessao, corpo) {
+  var codigo = ALU_cod_(corpo.turma_codigo);
+  if (!/^[0-9A-Z-]{2,12}$/.test(codigo) || /^(ROB|SRM-)/.test(codigo)) return { status: 'error', message: 'Turma inválida.' };
+  var nomeTurma = ALU_txt_(corpo.turma_nome) || ALU_nomeSugerido_(codigo);
+  var lista = function (k) { return Array.isArray(corpo[k]) ? corpo[k].slice(0, 80) : []; };
+  var entrar = lista('entrar'), mover = lista('mover'), renomear = lista('renomear'), sair = lista('sair');
+  var r = { status: 'success', turma: codigo, entraram: 0, movidos: 0, renomeados: 0, sairam: 0, pulados: [] };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var aba = ss.getSheetByName('Alunos');
+    if (!aba) return { status: 'error', message: 'Aba Alunos não encontrada.' };
+    var dados = aba.getDataRange().getValues();
+    var linhaDe = function (nome) {
+      var k = ALU_norm_(nome);
+      for (var i = 1; i < dados.length; i++) if (ALU_norm_(dados[i][1]) === k) return i;
+      return -1;
+    };
+    // 1) nome corrigido na SEED (mesma pessoa)
+    renomear.forEach(function (x) {
+      var i = linhaDe(x.de), para = ALU_txt_(x.para).replace(/\s+/g, ' ').toUpperCase();
+      if (i < 0 || para.split(' ').length < 2) { r.pulados.push({ nome: ALU_txt_(x.de), motivo: 'não encontrado para corrigir o nome' }); return; }
+      if (linhaDe(para) >= 0 && linhaDe(para) !== i) { r.pulados.push({ nome: para, motivo: 'já existe outro aluno com esse nome' }); return; }
+      aba.getRange(i + 1, 2).setValue(para); dados[i][1] = para;
+      var id = ALU_txt_(x.id).replace(/\D/g, '');
+      if (id && !ALU_txt_(dados[i][0])) { aba.getRange(i + 1, 1).setValue(id); dados[i][0] = id; }
+      r.renomeados++;
+    });
+    // 2) vêm de outra turma
+    mover.forEach(function (x) {
+      var i = linhaDe(x.nome);
+      if (i < 0) { r.pulados.push({ nome: ALU_txt_(x.nome), motivo: 'não encontrado para remanejar' }); return; }
+      aba.getRange(i + 1, 3, 1, 2).setValues([[nomeTurma, codigo]]); dados[i][2] = nomeTurma; dados[i][3] = codigo;
+      r.movidos++;
+    });
+    // 3) saem: guarda na aba Alunos_Saidas e tira da lista (de baixo para cima)
+    var saidas = ss.getSheetByName('Alunos_Saidas');
+    if (sair.length && !saidas) {
+      saidas = ss.insertSheet('Alunos_Saidas');
+      saidas.getRange(1, 1, 1, 7).setValues([['Data', 'ID', 'Aluno', 'Turma', 'Código', 'Motivo', 'Por']]);
+      saidas.setFrozenRows(1);
+    }
+    var apagar = [];
+    sair.forEach(function (x) {
+      var i = linhaDe(x.nome);
+      if (i < 0 || apagar.indexOf(i) >= 0) { r.pulados.push({ nome: ALU_txt_(x.nome), motivo: 'não encontrado para tirar' }); return; }
+      saidas.appendRow([new Date(), dados[i][0], dados[i][1], dados[i][2], dados[i][3], ALU_txt_(x.motivo).slice(0, 120) || 'Atualização pela lista da SEED', sessao.email]);
+      apagar.push(i);
+    });
+    apagar.sort(function (a, b) { return b - a; }).forEach(function (i) { aba.deleteRow(i + 1); dados.splice(i, 1); r.sairam++; });
+    // 4) entram
+    var ids = {}, nomes = {};
+    dados.slice(1).forEach(function (l) { if (ALU_txt_(l[0])) ids[ALU_txt_(l[0])] = ALU_txt_(l[1]); if (ALU_txt_(l[1])) nomes[ALU_norm_(l[1])] = ALU_cod_(l[3]) || '?'; });
+    var novas = [];
+    entrar.forEach(function (a) {
+      var nome = ALU_txt_(a && a.nome).replace(/\s+/g, ' ').toUpperCase(), id = ALU_txt_(a && a.id).replace(/\D/g, '');
+      if (nome.split(' ').length < 2) return;
+      if (nomes[ALU_norm_(nome)]) { r.pulados.push({ nome: nome, motivo: 'já cadastrado em ' + nomes[ALU_norm_(nome)] }); return; }
+      if (id && ids[id]) { r.pulados.push({ nome: nome, motivo: 'CGM ' + id + ' já é de ' + ids[id] }); return; }
+      novas.push([id, nome, nomeTurma, codigo, 'Ativo']); nomes[ALU_norm_(nome)] = codigo; if (id) ids[id] = nome;
+    });
+    if (novas.length) aba.getRange(aba.getLastRow() + 1, 1, novas.length, 5).setValues(novas);
+    r.entraram = novas.length;
+  } finally {
+    lock.releaseLock();
+  }
+  if (typeof SEG_auditar_ === 'function') SEG_auditar_(sessao, 'ALU_SINCRONIZAR', codigo + ': +' + r.entraram + ' entraram, ' + r.movidos + ' remanejados, ' + r.renomeados + ' nomes corrigidos, ' + r.sairam + ' saíram');
+  return r;
 }

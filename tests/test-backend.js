@@ -796,6 +796,17 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert(G({aba:'alunos_importar',token:tdir}).turmas.some(t=>t.codigo==='6C'&&t.alunos===1));
   assert.strictEqual(P({operacao:'ALU_IMPORTAR',token:tdir,turma_codigo:'ROB-2A-M',alunos:[{nome:'A B'}]}).status,'error');
   assert.strictEqual(P({operacao:'ALU_IMPORTAR',token:tAna,turma_codigo:'6C',alunos:[{nome:'A B C'}]}).status,'forbidden');
-  console.log('✔ importar alunos em lote');
+  // atualizar a turma pela lista da SEED
+  S.Alunos.rows.push(['','SAI TESTE UM','6º Ano C','6C','Ativo'],['','VEM DE OUTRA TESTE','6º Ano B','6B','Ativo'],['','NOME ANTIGO TESTE','6º Ano C','6C','Ativo']);
+  R=P({operacao:'ALU_SINCRONIZAR',token:tdir,turma_codigo:'6C',turma_nome:'6º Ano C',
+    entrar:[{id:'777',nome:'ENTRA AGORA TESTE'}],mover:[{nome:'vem de outra teste'}],renomear:[{de:'NOME ANTIGO TESTE',para:'NOME NOVO TESTE',id:'888'}],sair:[{nome:'SAI TESTE UM',motivo:'Transferido na lista da SEED'}]});
+  assert.strictEqual(R.status,'success'); assert.deepStrictEqual([R.entraram,R.movidos,R.renomeados,R.sairam],[1,1,1,1]);
+  const nomes=S.Alunos.rows.map(l=>l[1]);
+  assert(!nomes.includes('SAI TESTE UM')&&nomes.includes('ENTRA AGORA TESTE')&&nomes.includes('NOME NOVO TESTE')&&!nomes.includes('NOME ANTIGO TESTE'));
+  assert.deepStrictEqual(S.Alunos.rows.find(l=>l[1]==='VEM DE OUTRA TESTE').slice(2,4),['6º Ano C','6C']);
+  assert.deepStrictEqual(S.Alunos.rows.find(l=>l[1]==='NOME NOVO TESTE')[0],'888');
+  assert.strictEqual(S.Alunos_Saidas.rows[1][2],'SAI TESTE UM'); assert.strictEqual(S.Alunos_Saidas.rows[1][5],'Transferido na lista da SEED');
+  assert.strictEqual(P({operacao:'ALU_SINCRONIZAR',token:tAna,turma_codigo:'6C',sair:[{nome:'ENTRA AGORA TESTE'}]}).status,'forbidden');
+  console.log('✔ importar alunos em lote e atualizar a turma pela lista da SEED');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');
