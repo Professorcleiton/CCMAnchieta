@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v42'; // v42: ajustes da matriz 2027 (3ª FD, Agronegócio)
+const CACHE_NAME = 'siga-cache-v43'; // v43: importar alunos em lote
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

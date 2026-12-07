@@ -57,6 +57,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','agendamentos
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','modo-distribuicao.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','usuarios-disciplinas.gs'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','atendimentos.gs'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','backend','alunos-importar.gs'),'utf8'),ctx);
 const G=p=>JSON.parse(ctx.doGet({parameter:p}).getContent());
 const P=b=>{const o=ctx.doPost({parameter:{},postData:{contents:JSON.stringify(b)}}).getContent();try{return JSON.parse(o)}catch(e){return o}};
 // --- acesso anônimo bloqueado
@@ -780,5 +781,21 @@ assert.strictEqual(P({operacao:'HA_SALVAR',token:tdir,professor:'Ana',itens:[{tu
   assert.strictEqual(G({aba:'atendimentos',token:tdir}).paee.length,1,'tirar o aluno');
   assert.strictEqual(G({aba:'atendimentos',token:tpai}).status,'forbidden');
   console.log('✔ Sala de Recursos e PAEE');
+}
+// ---------------- Importar alunos em lote (alunos-importar.gs)
+{
+  const antes=S.Alunos.rows.length;
+  const nomeExistente=S.Alunos.rows[1][1];
+  let D=G({aba:'alunos_importar',token:tdir}); assert.strictEqual(D.status,'success'); assert(Array.isArray(D.turmas));
+  assert.strictEqual(G({aba:'alunos_importar',token:tAna}).status,'forbidden');
+  let R=P({operacao:'ALU_IMPORTAR',token:tdir,turma_codigo:'6c',turma_nome:'6º Ano C',alunos:[{id:'111222333',nome:'Novo Aluno Teste'},{id:'',nome:nomeExistente},{id:'111222333',nome:'OUTRO NOVO TESTE'},{nome:'SEMSOBRENOME'}]});
+  assert.strictEqual(R.status,'success'); assert.strictEqual(R.gravados,1); assert.strictEqual(R.pulados.length,3);
+  const nova=S.Alunos.rows[S.Alunos.rows.length-1];
+  assert.deepStrictEqual(nova,['111222333','NOVO ALUNO TESTE','6º Ano C','6C','Ativo']);
+  assert.strictEqual(S.Alunos.rows.length,antes+1);
+  assert(G({aba:'alunos_importar',token:tdir}).turmas.some(t=>t.codigo==='6C'&&t.alunos===1));
+  assert.strictEqual(P({operacao:'ALU_IMPORTAR',token:tdir,turma_codigo:'ROB-2A-M',alunos:[{nome:'A B'}]}).status,'error');
+  assert.strictEqual(P({operacao:'ALU_IMPORTAR',token:tAna,turma_codigo:'6C',alunos:[{nome:'A B C'}]}).status,'forbidden');
+  console.log('✔ importar alunos em lote');
 }
 console.log('INTEGRAÇÃO COM O CÓDIGO.GS REAL: TODOS OS TESTES PASSARAM —',S.Auditoria.rows.length-1,'linhas de auditoria');

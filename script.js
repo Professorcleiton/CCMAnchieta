@@ -1287,9 +1287,11 @@ function abrirPainelAdmin() {
 
     const selectNovaTurma = document.getElementById('admin-novo-aluno-turma');
     if (selectNovaTurma) {
+        // só turmas regulares (robótica, Sala de Recursos e PAEE não recebem matrícula)
+        const regular = t => !/^(ROB|SRM-|PAEE)/i.test(String(codigoDaTurma[t] || t));
         selectNovaTurma.innerHTML = '<option value="">-- Selecione a turma --</option>';
-        Object.keys(cacheAlunosPorTurma).sort().forEach(t => {
-            selectNovaTurma.innerHTML += `<option value="${t}">${t}</option>`;
+        Object.keys(cacheAlunosPorTurma).filter(regular).sort().forEach(t => {
+            selectNovaTurma.innerHTML += `<option value="${escaparHTML(t)}">${escaparHTML(t)}</option>`;
         });
     }
 
@@ -1325,9 +1327,12 @@ async function adicionarNovoAluno() {
 
     const turmaTexto = turmaSelect.options[turmaSelect.selectedIndex].text;
     let turmaCodigo = turma;
+    const codigoConhecido = codigoDaTurma[turmaTexto];
 
-    const match = turmaTexto.match(/(\d+)[º°]?\s*Ano\s*([A-C])/i);
-    if (match) {
+    const match = turmaTexto.match(/(\d+)[º°]?\s*Ano\s*([A-Z])\b/i);
+    if (codigoConhecido) {
+        turmaCodigo = codigoConhecido;
+    } else if (match) {
         turmaCodigo = match[1] + match[2].toUpperCase();
     } else if (turmaTexto.includes('NEM')) {
         const matchNEM = turmaTexto.match(/(\d+)/);
