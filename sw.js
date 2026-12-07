@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v44'; // v44: atualizar turma pela lista da SEED
+const CACHE_NAME = 'siga-cache-v45'; // v45: mapa só com disciplinas ofertadas
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

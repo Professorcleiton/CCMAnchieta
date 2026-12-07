@@ -160,7 +160,8 @@
             versaoMapa: 1, criadoDe: base.ano,
             grupos: gruposOrd,
             turmas: turmasFinal,
-            disciplinas: base.disciplinas.map(d => ({ id: d.id || d.codigo, codigo: d.codigo, nome: d.nome })),
+            // só as disciplinas que alguma turma tem (ex.: Língua Espanhola está na matriz da SEED, mas não é ofertada aqui)
+            disciplinas: base.disciplinas.filter(d => celulas.some(c => c.disciplina === (d.id || d.codigo))).map(d => ({ id: d.id || d.codigo, codigo: d.codigo, nome: d.nome })),
             celulas, professores,
             funcoes
         };

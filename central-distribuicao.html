@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <script src="siga-core.js?v=15"></script>
-    <script src="distribuicao-nucleo.js?v=3"></script>
+    <script src="distribuicao-nucleo.js?v=4"></script>
     <script src="calendario.js?v=1"></script>
     <script src="horarios-gestao.js?v=9"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -293,7 +293,10 @@
         const add = n => { n = String(n || '').trim(); if (n && !porChave[norm(n)]) porChave[norm(n)] = n; };
         const daGrade = [...new Set(horarios.map(h => h.disciplina).filter(Boolean))].filter(d => !/^Robótica \(contraturno\)$/.test(d));
         daGrade.forEach(add);
-        if (mapa && HN) (mapa.estado.disciplinas || []).forEach(d => add(HN.nomeNaGrade(d.nome, daGrade)));
+        if (mapa && HN) {
+            const usadas = new Set((mapa.estado.celulas || []).map(c => c.disciplina));
+            (mapa.estado.disciplinas || []).filter(d => usadas.has(d.id)).forEach(d => add(HN.nomeNaGrade(d.nome, daGrade)));
+        }
         usuarios.forEach(x => separarDisciplinas(x.disciplinas).forEach(add));
         ['PAEE', 'Sala de Recursos'].forEach(add);   // atendimento educacional especializado
         return Object.values(porChave).sort((a, b) => a.localeCompare(b, 'pt-BR'));
