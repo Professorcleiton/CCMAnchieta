@@ -102,6 +102,9 @@
             } else if (infoTurma(codigo).curso === 'AGRO' && base.matrizAgro && base.matrizAgro.series[infoTurma(codigo).serie]) {
                 // Agronegócio: matriz oficial da SEED (1ª, 2ª e 3ª série)
                 base.matrizAgro.series[infoTurma(codigo).serie].forEach(m => {
+                    // aulas não presenciais (ex.: 3 aulas, 1 np → "2p 1np": só 2 entram na grade)
+                    const np = Math.min(parseInt(m.np, 10) || 0, m.aulas);
+                    if (np) { celulas.push({ disciplina: m.disciplina, turma: codigo, partes: [{ rotulo: (m.aulas - np) + 'p ' + np + 'np', aulas: m.aulas }] }); return; }
                     // parte das aulas no contraturno (ex.: 3 aulas, 1 no contraturno → "2" + "1 (contraturno)")
                     const c = Math.min(parseInt(m.contraturno, 10) || 0, m.aulas);
                     const partes = c && c < m.aulas

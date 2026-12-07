@@ -3527,7 +3527,7 @@
     {
      "disciplina": "4602",
      "aulas": 3,
-     "contraturno": 1
+     "np": 1
     },
     {
      "disciplina": "5035",
@@ -3598,7 +3598,7 @@
     {
      "disciplina": "6617",
      "aulas": 3,
-     "contraturno": 1
+     "np": 1
     },
     {
      "disciplina": "5034",
@@ -3696,7 +3696,7 @@
     }
    ]
   },
-  "obs": "Sem Língua Espanhola em 2027. 1 aula de Adm e Econ. Rural (1ª) e 1 de Cadeias Prod. I (2ª) no contraturno."
+  "obs": "Sem Língua Espanhola em 2027. 1 aula de Adm e Econ. Rural (1ª) e 1 de Cadeias Prod. I (2ª) não presenciais."
  },
  "contraturno": {
   "disciplina": "ROB",
