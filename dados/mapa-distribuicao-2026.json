@@ -3526,7 +3526,8 @@
     },
     {
      "disciplina": "4602",
-     "aulas": 3
+     "aulas": 3,
+     "np": 1
     },
     {
      "disciplina": "5035",
@@ -3555,10 +3556,6 @@
     {
      "disciplina": "2419",
      "aulas": 1
-    },
-    {
-     "disciplina": "1394",
-     "aulas": 4
     }
    ],
    "2": [
@@ -3600,7 +3597,8 @@
     },
     {
      "disciplina": "6617",
-     "aulas": 3
+     "aulas": 3,
+     "np": 1
     },
     {
      "disciplina": "5034",
@@ -3625,10 +3623,6 @@
     {
      "disciplina": "2419",
      "aulas": 1
-    },
-    {
-     "disciplina": "1394",
-     "aulas": 4
     }
    ],
    "3": [
@@ -3699,13 +3693,10 @@
     {
      "disciplina": "2419",
      "aulas": 1
-    },
-    {
-     "disciplina": "1394",
-     "aulas": 4
     }
    ]
-  }
+  },
+  "obs": "Sem Língua Espanhola em 2027. 1 aula de Adm e Econ. Rural (1ª) e 1 de Cadeias Prod. I (2ª) não presenciais."
  },
  "contraturno": {
   "disciplina": "ROB",
@@ -3761,5 +3752,33 @@
    }
   ],
   "nota": "Previsão 2027: 9 turmas (2026 teve 6). Letras como na SEED: manhã A (e B), tarde na letra seguinte (2026: 2ªA manhã, 2ªB tarde). Séries do curso de Robótica, não da escola. 2 aulas por turma (2026: 3 turmas / 6 aulas)."
- }
+ },
+ "ajustesProximoAno": [
+  {
+   "turma": "3FD",
+   "disciplina": "1669",
+   "partes": [
+    {
+     "rotulo": "5",
+     "aulas": 5
+    },
+    {
+     "rotulo": "5",
+     "aulas": 5
+    }
+   ],
+   "motivo": "Prática de Formação da 3ª FD passa a ter 5 aulas (sem as 3 não presenciais)"
+  },
+  {
+   "funcao": "Sala de Recursos",
+   "turno": "Manhã",
+   "horas": 15,
+   "motivo": "Sala de Recursos nos dois períodos, 15h cada"
+  },
+  {
+   "funcao": "Sala de Recursos",
+   "turno": "Tarde",
+   "horas": 15
+  }
+ ]
 }

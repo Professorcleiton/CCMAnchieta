@@ -163,8 +163,6 @@
                 const obs = norm((dividida ? partes.map(x => x.obs || '').join(' ') : p.obs) || '');
                 if (turnoT && ((turnoT === 'Manhã' && /tarde|contraturno/.test(obs)) || (turnoT === 'Tarde' && /manha|contraturno/.test(obs)))) item.contraturno = true;
                 if (ehEstagio(nomeMapa)) item.contraturno = true;
-                // Técnico em Agronegócio: Língua Espanhola no contraturno
-                if (/AGRO$/.test(t) && /espanh/.test(norm(nomeMapa))) item.contraturno = true;
                 lista.push(item);
             });
         });

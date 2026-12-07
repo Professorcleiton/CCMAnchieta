@@ -101,8 +101,23 @@
                 }));
             } else if (infoTurma(codigo).curso === 'AGRO' && base.matrizAgro && base.matrizAgro.series[infoTurma(codigo).serie]) {
                 // Agronegócio: matriz oficial da SEED (1ª, 2ª e 3ª série)
-                base.matrizAgro.series[infoTurma(codigo).serie].forEach(m => celulas.push({ disciplina: m.disciplina, turma: codigo, partes: [{ rotulo: String(m.aulas), aulas: m.aulas }] }));
+                base.matrizAgro.series[infoTurma(codigo).serie].forEach(m => {
+                    // aulas não presenciais (ex.: 3 aulas, 1 np → "2p 1np": só 2 entram na grade)
+                    const np = Math.min(parseInt(m.np, 10) || 0, m.aulas);
+                    if (np) { celulas.push({ disciplina: m.disciplina, turma: codigo, partes: [{ rotulo: (m.aulas - np) + 'p ' + np + 'np', aulas: m.aulas }] }); return; }
+                    // parte das aulas no contraturno (ex.: 3 aulas, 1 no contraturno → "2" + "1 (contraturno)")
+                    const c = Math.min(parseInt(m.contraturno, 10) || 0, m.aulas);
+                    const partes = c && c < m.aulas
+                        ? [{ rotulo: String(m.aulas - c), aulas: m.aulas - c }, { rotulo: String(c), aulas: c, obs: 'contraturno' }]
+                        : [Object.assign({ rotulo: String(m.aulas), aulas: m.aulas }, c ? { obs: 'contraturno' } : {})];
+                    celulas.push({ disciplina: m.disciplina, turma: codigo, partes });
+                });
             }
+        });
+        // ajustes da matriz para o ano novo (ex.: Prática de Formação da 3ª FD com 5 aulas)
+        (base.ajustesProximoAno || []).forEach(aj => {
+            const c = celulas.find(x => x.turma === aj.turma && x.disciplina === aj.disciplina);
+            if (c) c.partes = aj.partes.map(p => Object.assign({}, p));
         });
 
         const professores = (usuarios || []).filter(u => u.nome && (/prof|dire|pedag|coord/i.test(u.setor || '') || u.disciplinas))
@@ -133,6 +148,13 @@
                 });
             });
         }
+
+        // outras funções do ano novo (ex.: Sala de Recursos também de manhã)
+        (base.ajustesProximoAno || []).filter(aj => aj.funcao).forEach(aj => {
+            const f = funcoes.find(x => x.funcao === aj.funcao && x.turno === aj.turno);
+            if (f) f.horas = aj.horas;
+            else funcoes.push({ funcao: aj.funcao, turno: aj.turno, horas: aj.horas, professor: '' });
+        });
 
         return {
             versaoMapa: 1, criadoDe: base.ano,
