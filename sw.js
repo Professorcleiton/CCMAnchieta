@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v46'; // v46: botão da Agenda abre a agenda nova
+const CACHE_NAME = 'siga-cache-v47'; // v47: ficha de um professor só
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
