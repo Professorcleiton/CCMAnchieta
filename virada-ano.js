@@ -180,7 +180,7 @@
     }
     function remover(lista, i) {
         const t = D[lista][i];
-        if (lista === 'turmasAtuais' && contarAlunos()[t.codigo] && !confirm('A turma ' + t.codigo + ' tem alunos. Tirar da lista mesmo assim? (os alunos ficarão sem destino)')) return;
+        if (lista === 'turmasAtuais' && contarAlunos()[t.codigo] && !confirm('A turma ' + t.codigo + ' tem alunos. Tirar da lista mesmo assim? (os alunos dela aparecerão no passo 3 com ⚠️ para escolher o destino um a um)')) return;
         D[lista].splice(i, 1);
         marcar(lista === 'turmasAtuais' ? 0 : 1);
         irPara(passo);
@@ -205,29 +205,46 @@
     }
 
     // ---------- passo 3 ----------
+    const SEM_TURMA = '(sem turma)';
+    const abaDoAluno = a => cod(a.codigo) || SEM_TURMA;
+    /**
+     * Abas do passo 3: as turmas do passo 1 que têm alunos e TAMBÉM os alunos que não caem
+     * em nenhuma delas (turma tirada da lista no passo 1, código diferente ou aluno sem turma
+     * no cadastro). Sem isso eles ficam "sem destino" e não aparecem em lugar nenhum.
+     */
+    function abasSituacao() {
+        const n = {};
+        D.alunos.forEach(a => { const k = abaDoAluno(a); n[k] = (n[k] || 0) + 1; });
+        const lista = D.turmasAtuais.filter(t => n[cod(t.codigo)]).map(t => Object.assign({}, t, { codigo: cod(t.codigo) }));
+        const conhecidas = new Set(lista.map(t => t.codigo));
+        Object.keys(n).filter(k => !conhecidas.has(k)).sort().forEach(k => lista.push({ codigo: k, destino: '', foraDaLista: true }));
+        return lista;
+    }
     function desenharSituacoes() {
-        const n = contarAlunos();
-        const turmas = D.turmasAtuais.filter(t => n[t.codigo]);
+        const turmas = abasSituacao();
         if (!turmaSit || !turmas.some(t => t.codigo === turmaSit)) {
-            const escolha = turmas.find(t => cod(t.destino) === 'ESCOLHA');
+            const escolha = turmas.find(t => t.foraDaLista) || turmas.find(t => cod(t.destino) === 'ESCOLHA');
             turmaSit = (escolha || turmas[0] || {}).codigo || '';
         }
         const plano = planejar(D.alunos, D.turmasAtuais, D.turmasProximas, sit);
         const pendPorTurma = {};
-        plano.pendencias.forEach(p => { pendPorTurma[p.turma] = (pendPorTurma[p.turma] || 0) + 1; });
+        plano.pendencias.forEach(p => { const k = p.turma || SEM_TURMA; pendPorTurma[k] = (pendPorTurma[k] || 0) + 1; });
         const foraPadrao = {};
         Object.values(sit).forEach(s => { if (s.situacao !== 'Aprovado' || s.destino) foraPadrao[cod(s.turma)] = (foraPadrao[cod(s.turma)] || 0) + 1; });
 
         let h = '<p style="margin-top:0;color:#475569;font-size:14px;">Todo aluno sobe para o destino da turma (<b>Aprovado</b>). Marque só as exceções: <b>Retido</b>, <b>Transferido</b>, <b>Desistente</b>, ou um destino diferente. No 9º ano, escolha a turma de cada aluno.</p>';
         h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">' + turmas.map(t =>
             '<button onclick="viradaTurmaSit(\'' + esc(t.codigo) + '\')" style="border:1px solid ' + (t.codigo === turmaSit ? '#059669' : '#cbd5e1') + ';background:' + (t.codigo === turmaSit ? '#d1fae5' : 'white') + ';padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px;">' +
-            '<b>' + esc(t.codigo) + '</b> ' + (pendPorTurma[t.codigo] ? '<span style="color:#b91c1c;">● ' + pendPorTurma[t.codigo] + '</span>' : (foraPadrao[t.codigo] ? '<span style="color:#b45309;">✎ ' + foraPadrao[t.codigo] + '</span>' : '')) + '</button>').join('') + '</div>';
+            (t.foraDaLista ? '⚠️ ' : '') + '<b>' + esc(t.codigo) + '</b> ' + (pendPorTurma[t.codigo] ? '<span style="color:#b91c1c;">● ' + pendPorTurma[t.codigo] + '</span>' : (foraPadrao[t.codigo] ? '<span style="color:#b45309;">✎ ' + foraPadrao[t.codigo] + '</span>' : '')) + '</button>').join('') + '</div>';
 
-        const t = D.turmasAtuais.find(x => x.codigo === turmaSit);
+        const t = turmas.find(x => x.codigo === turmaSit);
         if (t) {
             const padrao = cod(t.destino);
             const opcoes = D.turmasProximas.filter(x => x.ativa !== false && cod(x.codigo)).map(x => cod(x.codigo));
-            const alunos = D.alunos.filter(a => a.codigo === turmaSit).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+            const alunos = D.alunos.filter(a => abaDoAluno(a) === turmaSit).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+            if (t.foraDaLista) h += '<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;">⚠️ ' +
+                (turmaSit === SEM_TURMA ? 'Estes alunos estão <b>sem código de turma</b> na aba Alunos.' : 'A turma <b>' + esc(turmaSit) + '</b> não está na lista do passo 1 (foi tirada ou tem outro código).') +
+                ' Escolha o destino de cada um aqui, ou volte ao passo 1 e inclua a turma com o destino dela.</div>';
             h += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px;">' +
                 '<span><b>' + esc(t.codigo) + '</b> → padrão: <b>' + esc(padrao || '— sem destino —') + '</b> · ' + alunos.length + ' alunos</span>' +
                 '<span style="margin-left:auto;">Todos aprovados vão para: <select id="vir-todos" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;"><option value="">(padrão da turma)</option>' +
@@ -237,9 +254,9 @@
             const sugeridas = opcoes.filter(o => serieProx > 1 && serieProx <= 9 && parseInt(o, 10) === serieProx);
             if (!espalharDest[turmaSit]) espalharDest[turmaSit] = padrao === 'ESCOLHA' || !padrao ? sugeridas : [];
             const outros = {};
-            plano.alunos.forEach(x => { if (x.de !== turmaSit && x.destino) outros[x.destino] = (outros[x.destino] || 0) + 1; });
+            plano.alunos.forEach(x => { if ((x.de || SEM_TURMA) !== turmaSit && x.destino) outros[x.destino] = (outros[x.destino] || 0) + 1; });
             const daqui = {};
-            plano.alunos.forEach(x => { if (x.de === turmaSit && x.destino) daqui[x.destino] = (daqui[x.destino] || 0) + 1; });
+            plano.alunos.forEach(x => { if ((x.de || SEM_TURMA) === turmaSit && x.destino) daqui[x.destino] = (daqui[x.destino] || 0) + 1; });
             h += '<details style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;"' + (padrao === 'ESCOLHA' ? ' open' : '') + '>' +
                 '<summary style="cursor:pointer;font-weight:bold;color:#047857;">🔀 Espalhar os alunos de ' + esc(t.codigo) + ' por várias turmas</summary>' +
                 '<p style="margin:8px 0;color:#475569;">Marque as turmas de destino. Os aprovados são divididos para as turmas ficarem com quantidades parecidas, contando também quem vem de outras turmas. Depois dá para trocar um ou outro aluno na tabela.</p>' +
@@ -274,7 +291,7 @@
         }
         document.getElementById('conteudo-virada').innerHTML = h;
         rodape('<span style="margin-right:auto;font-size:13px;color:' + (plano.pendencias.length ? '#b91c1c' : '#047857') + ';">' +
-            (plano.pendencias.length ? '● ' + plano.pendencias.length + ' aluno(s) sem destino' : '✓ Todos os alunos têm destino') + '</span>' +
+            (plano.pendencias.length ? '● ' + plano.pendencias.length + ' aluno(s) sem destino <button onclick="viradaTurmaSit(\'' + esc(plano.pendencias[0].turma || SEM_TURMA) + '\')" style="margin-left:6px;background:#fee2e2;border:1px solid #fecaca;color:#b91c1c;padding:3px 8px;border-radius:5px;cursor:pointer;">ver</button>' : '✓ Todos os alunos têm destino') + '</span>' +
             '<button onclick="viradaIrPara(1)" style="' + btn('#64748b') + '">← Voltar</button><button onclick="viradaSalvarSituacoes()" style="' + btn('#059669') + '">💾 Salvar situações</button><button onclick="viradaIrPara(3)" style="' + btn('#64748b') + '">Próximo →</button>');
     }
 
@@ -301,8 +318,8 @@
         const plano = planejar(D.alunos, D.turmasAtuais, D.turmasProximas, sit);
         const cont = {};
         dest.forEach(d => { cont[d] = 0; });
-        plano.alunos.forEach(x => { if (x.de !== turmaSit && x.destino && cont[x.destino] !== undefined) cont[x.destino]++; });
-        const alunos = D.alunos.filter(a => a.codigo === turmaSit).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        plano.alunos.forEach(x => { if ((x.de || SEM_TURMA) !== turmaSit && x.destino && cont[x.destino] !== undefined) cont[x.destino]++; });
+        const alunos = D.alunos.filter(a => abaDoAluno(a) === turmaSit).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
         let n = 0;
         alunos.forEach(a => {
             const k = norm(a.nome) + '|' + a.codigo;
@@ -318,7 +335,7 @@
 
     function aplicarTodos() {
         const destino = document.getElementById('vir-todos').value;
-        D.alunos.filter(a => a.codigo === turmaSit).forEach(a => {
+        D.alunos.filter(a => abaDoAluno(a) === turmaSit).forEach(a => {
             const k = norm(a.nome) + '|' + a.codigo;
             const s = sit[k] = sit[k] || { nome: a.nome, turma: a.codigo, situacao: 'Aprovado', destino: '' };
             if (s.situacao === 'Aprovado') s.destino = destino;
@@ -408,7 +425,7 @@
         if (!D.turmasAtuaisSalvas || sujo[0]) pend.push('Salvar as turmas de ' + D.anoAtual + ' (passo 1)');
         if (!D.turmasProximasSalvas || sujo[1]) pend.push('Salvar as turmas de ' + D.proximoAno + ' (passo 2)');
         if (sujo[2]) pend.push('Salvar as situações dos alunos (passo 3)');
-        plano.pendencias.slice(0, 15).forEach(p => pend.push(p.nome + ' (' + p.turma + '): ' + p.texto));
+        plano.pendencias.slice(0, 15).forEach(p => pend.push(p.nome + ' (' + (p.turma || 'sem turma') + '): ' + p.texto));
         if (plano.pendencias.length > 15) pend.push('... e mais ' + (plano.pendencias.length - 15) + ' aluno(s)');
 
         h += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;"><tr style="background:#d1fae5;"><th style="padding:6px;text-align:left;">Turma ' + D.proximoAno + '</th><th style="padding:6px;text-align:left;">Nome</th><th style="padding:6px;">Turno</th><th style="padding:6px;">Alunos</th><th style="padding:6px;text-align:left;">Atenção</th></tr>';

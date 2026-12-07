@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v40'; // v40: turma dividida e contraturno da FD
+const CACHE_NAME = 'siga-cache-v41'; // v41: virada mostra alunos fora das turmas do passo 1
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
