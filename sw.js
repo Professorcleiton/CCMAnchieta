@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v41'; // v41: virada mostra alunos fora das turmas do passo 1
+const CACHE_NAME = 'siga-cache-v42'; // v42: ajustes da matriz 2027 (3ª FD, Agronegócio)
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

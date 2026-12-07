@@ -32,8 +32,8 @@ assert.deepStrictEqual(e.grupos.find(g => g.nome.startsWith('Form.')).turmas, ['
 assert.deepStrictEqual(e.grupos.find(g => g.nome.startsWith('Téc.')).turmas, ['1AGRO', '2AGRO'], 'AGRO 1ª e 2ª (3ª só em 2028)');
 assert(e.grupos.some(g => g.nome === 'Téc. Agronegócio – Manhã' && g.turmas.join() === '1AGRO,2AGRO'));
 const somaE = t => e.celulas.filter(c => c.turma === t).reduce((s, c) => s + c.partes.reduce((x, p) => x + p.aulas, 0), 0);
-assert.strictEqual(somaE('1AGRO'), 35, '1ª AGRO pela matriz da SEED'); assert.strictEqual(somaE('2AGRO'), 35, '2ª AGRO pela matriz da SEED');
-assert.strictEqual(e.celulas.find(c => c.turma === '1AGRO' && c.disciplina === '1394').partes[0].aulas, 4, 'Espanhol 4');
+assert.strictEqual(somaE('1AGRO'), 31, '1ª AGRO pela matriz da SEED (sem Espanhol)'); assert.strictEqual(somaE('2AGRO'), 31, '2ª AGRO pela matriz da SEED');
+assert(!e.celulas.some(c => c.turma === '1AGRO' && c.disciplina === '1394'), 'sem Espanhol em 2027');
 assert(!e.celulas.some(c => c.turma === '2AGRO' && c.disciplina === '704'), 'Arte só na 1ª');
 assert(e.grupos.find(g => g.nome.startsWith('Téc.')).curso.includes('2523'));
 assert.strictEqual(e.professores.length, 1, 'só professores do cadastro');
@@ -48,8 +48,8 @@ assert.strictEqual(discs('3ANEM'), base.celulas.filter(c => c.turma === '3BNEM')
 assert.strictEqual(e.turmas.find(t => t.codigo === '9D').rotulo, '9ºD');
 const soma = (est, t) => est.celulas.filter(c => c.turma === t).reduce((s, c) => s + c.partes.reduce((x, p) => x + p.aulas, 0), 0);
 assert.strictEqual(soma(e, '9D'), somaTurma('9A'), '9D copia o 9º ano');
-assert.strictEqual(soma(e, '2AGRO'), 35);
-{ const v = N.montarAno(base, [{ codigo: '3AGRO', turno: 'Manhã' }], []); assert.strictEqual(soma(v, '3AGRO'), 35, '3ª AGRO (2028) pela matriz'); assert(v.celulas.some(c => c.disciplina === '6629')); }
+assert.strictEqual(soma(e, '2AGRO'), 31);
+{ const v = N.montarAno(base, [{ codigo: '3AGRO', turno: 'Manhã' }], []); assert.strictEqual(soma(v, '3AGRO'), 31, '3ª AGRO (2028) pela matriz'); assert(v.celulas.some(c => c.disciplina === '6629')); }
 
 // turmas da Virada com código 3NEM (sem letra): copia o IF LGG
 { const v = N.montarAno(base, [{ codigo: '3NEM', turno: 'Manhã' }], []); assert.strictEqual(v.celulas.filter(c => c.turma === '3NEM').map(c => c.disciplina).sort().join(), base.celulas.filter(c => c.turma === '3BNEM').map(c => c.disciplina).sort().join()); assert.strictEqual(v.turmas[0].rotulo, '3ªA'); }
@@ -81,3 +81,14 @@ assert(N.habilitado({ disciplinas: 'Educação Física' }, 'Educ. Física'));
 assert(!N.habilitado({ disciplinas: 'Física' }, 'Educ. Física'));
 assert(!N.habilitado({ disciplinas: 'História' }, 'Mat.'));
 console.log('DISTRIBUIÇÃO DE AULAS: TODOS OS TESTES PASSARAM —', base.celulas.length, 'células do mapa 2026');
+{
+    const assert = require('assert');
+    const N2 = require('../distribuicao-nucleo.js');
+    const b = require('../dados/mapa-distribuicao-2026.json');
+    const v = N2.montarAno(b, [{ codigo: '3FD', turno: 'Manhã' }, { codigo: '1AGRO', turno: 'Manhã' }, { codigo: '2AGRO', turno: 'Manhã' }], []);
+    assert.deepStrictEqual(v.celulas.find(c => c.turma === '3FD' && c.disciplina === '1669').partes.map(p => p.aulas), [5, 5], 'Prática de Formação da 3ª FD com 5 aulas em 2027');
+    assert(!v.celulas.some(c => c.disciplina === '1394' && /AGRO/.test(c.turma)), 'sem Espanhol no Agronegócio');
+    assert.deepStrictEqual(v.celulas.find(c => c.turma === '1AGRO' && c.disciplina === '4602').partes.map(p => p.aulas + (p.obs || '')), ['2', '1contraturno']);
+    assert.deepStrictEqual(v.celulas.find(c => c.turma === '2AGRO' && c.disciplina === '6617').partes.map(p => p.aulas + (p.obs || '')), ['2', '1contraturno']);
+    console.log('✔ ajustes de 2027 (3ª FD, Agronegócio)');
+}
