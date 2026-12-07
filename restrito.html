@@ -1616,6 +1616,10 @@ let todosHorariosLab = [];
 let equipamentoModal = 'Lab. Informática';
 
 function abrirAgendaLab() {
+    // agenda nova: Lab. Informática 1 e 2, Robótica, Sala de Recursos, Lab. de Ciências, tablets e Chromebooks (com agendamento)
+    location.href = 'agenda-laboratorio.html';
+}
+function abrirAgendaLabAntiga() {
     document.getElementById('modal-agenda-lab').style.display = 'flex';
     document.getElementById('conteudo-lab').innerHTML = 
         '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:40px;"></i><p>Carregando agenda...</p></div>';

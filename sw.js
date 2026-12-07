@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v44'; // v44: atualizar turma pela lista da SEED
+const CACHE_NAME = 'siga-cache-v46'; // v46: botão da Agenda abre a agenda nova
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',

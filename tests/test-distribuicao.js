@@ -88,6 +88,7 @@ console.log('DISTRIBUIÇÃO DE AULAS: TODOS OS TESTES PASSARAM —', base.celula
     const v = N2.montarAno(b, [{ codigo: '3FD', turno: 'Manhã' }, { codigo: '1AGRO', turno: 'Manhã' }, { codigo: '2AGRO', turno: 'Manhã' }], []);
     assert.deepStrictEqual(v.celulas.find(c => c.turma === '3FD' && c.disciplina === '1669').partes.map(p => p.aulas), [5, 5], 'Prática de Formação da 3ª FD com 5 aulas em 2027');
     assert(!v.celulas.some(c => c.disciplina === '1394' && /AGRO/.test(c.turma)), 'sem Espanhol no Agronegócio');
+    assert(!v.disciplinas.some(d => /Espanh/.test(d.nome)), 'Língua Espanhola nem aparece na lista de disciplinas do mapa');
     assert.deepStrictEqual(v.celulas.find(c => c.turma === '1AGRO' && c.disciplina === '4602').partes, [{ rotulo: '2p 1np', aulas: 3 }], 'Adm e Econ. Rural: 1 não presencial');
     assert.deepStrictEqual(v.celulas.find(c => c.turma === '2AGRO' && c.disciplina === '6617').partes, [{ rotulo: '2p 1np', aulas: 3 }], 'Cadeias Prod. I: 1 não presencial');
     const srm = v.funcoes.filter(f => f.funcao === 'Sala de Recursos').map(f => f.turno + ':' + f.horas).sort();
