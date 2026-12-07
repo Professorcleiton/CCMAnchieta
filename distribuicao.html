@@ -123,6 +123,7 @@
                     <button class="btn azul" onclick="imprimir('a3')">Mapa inteiro — A3 paisagem (uma folha)</button>
                     <button class="btn azul" onclick="imprimir('a4')">Mapa em folhas A4 paisagem, para colar lado a lado</button>
                     <button class="btn azul" onclick="imprimir('fichas')">Ficha de cada professor (A4)</button>
+                    <p style="font-size:12px;color:#64748b;margin:0;">Para um professor só: aba Professores → 🖨️ Ficha no cartão dele.</p>
                     <button class="btn" onclick="imprimir('vazio')">Mapa em branco (só as aulas, sem nomes)</button>
                 </div>
             </div>
@@ -645,7 +646,7 @@
         const carga = parseInt(p.carga, 10) || 0, alvo = Math.max(carga || N.LIMITE_SEMANA, x.jornada);
         const corBarra = s.nivel === 'erro' ? '#dc2626' : s.nivel === 'aviso' ? '#f59e0b' : s.nivel === 'ok' ? '#16a34a' : '#3b82f6';
         return `<div class="prof-item ${destaque === p.id ? 'on' : ''} ${p.ativo === false ? 'inativo' : ''}" onclick="destacar('${esc(p.id)}')">
-            <div><b>${esc(p.nome)}</b><span class="badge ${p.vinculo === 'QPM' ? 'QPM' : p.vinculo === 'PSS' ? 'PSS' : 'sem'}">${esc(p.vinculo || 'sem vínculo')}${carga ? ' ' + carga + 'h' : ''}</span></div>
+            <div><b>${esc(p.nome)}</b> <button class="btn" style="padding:1px 6px;font-size:11px;float:right;" title="Gerar o PDF das aulas deste professor" onclick="event.stopPropagation();imprimir('fichas','${esc(p.id)}')">🖨️ Ficha</button><span class="badge ${p.vinculo === 'QPM' ? 'QPM' : p.vinculo === 'PSS' ? 'PSS' : 'sem'}">${esc(p.vinculo || 'sem vínculo')}${carga ? ' ' + carga + 'h' : ''}</span></div>
             <div style="color:#475569;">${x.aulas} aulas + ${x.ha} H.A.${x.funcoes ? ' + ' + x.funcoes + 'h funções' : ''} = <b>${x.jornada}h</b> <span class="${s.nivel}">${esc(s.texto)}</span></div>
             <div class="barra-carga"><div style="width:${Math.min(100, x.jornada / alvo * 100)}%;background:${corBarra};"></div></div></div>`;
     }
@@ -772,7 +773,7 @@
             `<tr><td>${esc(f.funcao)}</td><td>${esc(f.turno || '')}</td><td>${esc(f.horas)}${f.aulas ? ' aulas' : 'h'}</td><td style="min-width:260px;">${comNomes && prof(f.professor) ? esc(prof(f.professor).nome) : '______________________________'}</td></tr>`).join('') + '</tbody></table>';
     }
 
-    function imprimir(tipo) {
+    function imprimir(tipo, soProfessor) {
         document.getElementById('modal-imprimir').style.display = 'none';
         const estilo = `body{font-family:Arial,sans-serif;margin:0;color:#000} h2{font-size:14px;margin:0 0 6px} h3{font-size:12px;margin:8px 0 4px}
             table{border-collapse:collapse;width:100%} th,td{border:1px solid #000;padding:2px 3px;font-size:9px;vertical-align:top}
@@ -795,7 +796,7 @@
         } else if (tipo === 'fichas') {
             pagina = 'A4 portrait';
             const t = N.totais(E);
-            corpo = E.professores.filter(p => p.ativo !== false && (t[p.id] || {}).jornada).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(p => {
+            corpo = E.professores.filter(p => soProfessor ? p.id === soProfessor : (p.ativo !== false && (t[p.id] || {}).jornada)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(p => {
                 const x = t[p.id];
                 const itens = [];
                 E.celulas.forEach(c => c.partes.forEach(pt => { if (pt.professor === p.id) itens.push([rotT(c.turma), disc(c.disciplina).nome, pt.rotulo || pt.aulas, pt.obs || '']); }));
@@ -810,7 +811,7 @@
         }
         const w = window.open('', '_blank');
         if (!w) return alert('O navegador bloqueou a janela de impressão. Permita pop-ups para este site.');
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Distribuição de Aulas ${esc(meta.ano)}</title><style>@page{size:${pagina};margin:8mm}${estilo}</style></head><body>${corpo}<script>setTimeout(()=>print(),400)<\/script></body></html>`);
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Distribuição de Aulas ${esc(meta.ano)}${soProfessor && prof(soProfessor) ? ' - ' + esc(prof(soProfessor).nome) : ''}</title><style>@page{size:${pagina};margin:8mm}${estilo}</style></head><body>${corpo}<script>setTimeout(()=>print(),400)<\/script></body></html>`);
         w.document.close();
     }
 </script>
