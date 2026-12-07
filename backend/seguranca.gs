@@ -112,6 +112,8 @@ var SEG_NIVEL_MINIMO = {
   'ATA_CORRIGIR': 3,
   'ATA_REVISAR_PASTA': 3,
   'virada_dados': 4,
+  'alunos_importar': 4,
+  'ALU_IMPORTAR': 4,
   'planejamento_ano': 3,
   'VIRADA_SALVAR_TURMAS': 4,
   'VIRADA_SALVAR_MATRIZ': 4,
@@ -219,6 +221,8 @@ function doGet(e) {
   if (rota === 'atas_conferir' && typeof ATA_listar_ === 'function') return SEG_json_(ATA_listar_());
   // Virada do ano letivo (virada-ano.gs)
   if (rota === 'virada_dados' && typeof VIR_dados_ === 'function') return SEG_json_(VIR_dados_());
+  // Importar alunos em lote (alunos-importar.gs)
+  if (rota === 'alunos_importar' && typeof ALU_dados_ === 'function') return SEG_json_(ALU_dados_());
   if (rota === 'planejamento_ano' && typeof VIR_planejamento_ === 'function') return SEG_json_(VIR_planejamento_());
   // Servidores: todos os registros do ano letivo (sem o corte de 200 do Código.gs)
   if (rota === 'todos_os_dados' && sessao.tipo === 'servidor') return SEG_json_(SEG_dadosEscolaAno_());
@@ -283,6 +287,7 @@ function doPost(e) {
     if (op === 'SALVAR_GRADE' && typeof HOR_salvarGrade_ === 'function') return SEG_json_(HOR_salvarGrade_(sessao, corpo));
     if (op === 'HA_SALVAR' && typeof HOR_salvarHA_ === 'function') return SEG_json_(HOR_salvarHA_(sessao, corpo));
     if (op === 'RECURSOS_SALVAR' && typeof HOR_salvarRecursos_ === 'function') return SEG_json_(HOR_salvarRecursos_(sessao, corpo));
+    if (op === 'ALU_IMPORTAR' && typeof ALU_importar_ === 'function') return SEG_json_(ALU_importar_(sessao, corpo));
     if (op === 'DISTRIB_SALVAR' && typeof DIS_salvar_ === 'function') return SEG_json_(DIS_salvar_(sessao, corpo));
     if (/^CTR_/.test(op) && typeof CTR_importar_ === 'function') {
       if (op === 'CTR_IMPORTAR') return SEG_json_(CTR_importar_(sessao, corpo));
