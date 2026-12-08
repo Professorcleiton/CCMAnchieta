@@ -123,7 +123,9 @@
                     <button class="btn azul" onclick="imprimir('a3')">Mapa inteiro — A3 paisagem (uma folha)</button>
                     <button class="btn azul" onclick="imprimir('a4')">Mapa em folhas A4 paisagem, para colar lado a lado</button>
                     <button class="btn azul" onclick="imprimir('fichas')">Ficha de cada professor (A4)</button>
-                    <p style="font-size:12px;color:#64748b;margin:0;">Para um professor só: aba Professores → 🖨️ Ficha no cartão dele.</p>
+                    <p style="font-size:12px;color:#64748b;margin:0;">Para um professor só: aba Professores → 🖨️ A4 ou 🧾 Térmica no cartão dele.</p>
+                    <label style="font-size:12px;color:#475569;">Bobina da impressora térmica
+                        <select id="largura-termica" onchange="try{localStorage.setItem('siga_bobina',this.value)}catch(e){}"><option value="80">80 mm</option><option value="58">58 mm</option></select></label>
                     <button class="btn" onclick="imprimir('vazio')">Mapa em branco (só as aulas, sem nomes)</button>
                 </div>
             </div>
@@ -674,7 +676,7 @@
         const carga = parseInt(p.carga, 10) || 0, alvo = Math.max(carga || N.LIMITE_SEMANA, x.jornada);
         const corBarra = s.nivel === 'erro' ? '#dc2626' : s.nivel === 'aviso' ? '#f59e0b' : s.nivel === 'ok' ? '#16a34a' : '#3b82f6';
         return `<div class="prof-item ${destaque === p.id ? 'on' : ''} ${p.ativo === false ? 'inativo' : ''}" onclick="destacar('${esc(p.id)}')">
-            <div><b>${esc(p.nome)}</b> <button class="btn" style="padding:1px 6px;font-size:11px;float:right;" title="Gerar o PDF das aulas deste professor" onclick="event.stopPropagation();imprimir('fichas','${esc(p.id)}')">🖨️ Ficha</button><span class="badge ${p.vinculo === 'QPM' ? 'QPM' : p.vinculo === 'PSS' ? 'PSS' : 'sem'}">${esc(p.vinculo || 'sem vínculo')}${carga ? ' ' + carga + 'h' : ''}</span></div>
+            <div><b>${esc(p.nome)}</b> <button class="btn" style="padding:1px 6px;font-size:11px;float:right;" title="Ficha em impressora térmica (bobina)" onclick="event.stopPropagation();imprimir('termica','${esc(p.id)}')">🧾 Térmica</button><button class="btn" style="padding:1px 6px;font-size:11px;float:right;margin-right:4px;" title="Ficha em A4 (imprimir ou salvar em PDF)" onclick="event.stopPropagation();imprimir('fichas','${esc(p.id)}')">🖨️ A4</button><span class="badge ${p.vinculo === 'QPM' ? 'QPM' : p.vinculo === 'PSS' ? 'PSS' : 'sem'}">${esc(p.vinculo || 'sem vínculo')}${carga ? ' ' + carga + 'h' : ''}</span></div>
             <div style="color:#475569;">${x.aulas} aulas + ${x.ha} H.A.${x.funcoes ? ' + ' + x.funcoes + 'h funções' : ''} = <b>${x.jornada}h</b> <span class="${s.nivel}">${esc(s.texto)}</span></div>
             <div class="barra-carga"><div style="width:${Math.min(100, x.jornada / alvo * 100)}%;background:${corBarra};"></div></div></div>`;
     }
@@ -803,14 +805,14 @@
 
     function imprimir(tipo, soProfessor) {
         document.getElementById('modal-imprimir').style.display = 'none';
-        const estilo = `body{font-family:Arial,sans-serif;margin:0;color:#000} h2{font-size:14px;margin:0 0 6px} h3{font-size:12px;margin:8px 0 4px}
+        let estilo = `body{font-family:Arial,sans-serif;margin:0;color:#000} h2{font-size:14px;margin:0 0 6px} h3{font-size:12px;margin:8px 0 4px}
             table{border-collapse:collapse;width:100%} th,td{border:1px solid #000;padding:2px 3px;font-size:9px;vertical-align:top}
             th{background:#ddd} th.curso{font-weight:400;font-size:8px} td.cz{background:#9e9e9e} .gi{border-left:2px solid #000}
             td.cod{font-size:7px;width:28px} td.disc{width:70px;font-weight:bold} .n{font-size:8px} .v{color:#888}
             table.func td{font-size:10px;padding:4px} thead{display:table-header-group} tr{page-break-inside:avoid}
             .pagina{page-break-after:always} .pagina:last-child{page-break-after:auto} .rodape{font-size:8px;color:#555;margin-top:4px}
             .ficha td,.ficha th{font-size:11px;padding:4px}`;
-        let corpo = '', pagina = 'A3 landscape';
+        let corpo = '', pagina = 'A3 landscape', margem = '8mm';
         const titulo = `<h2>CCM Anchieta — Mapa de Distribuição de Aulas ${esc(meta.ano)}</h2>`;
         const turmasTodas = E.grupos.flatMap(g => g.turmas);
         if (tipo === 'a3' || tipo === 'vazio') {
@@ -821,6 +823,29 @@
             const blocos = [];
             for (let i = 0; i < turmasTodas.length; i += 8) blocos.push(turmasTodas.slice(i, i + 8));
             corpo = blocos.map((b, i) => `<div class="pagina">${titulo}<div class="rodape">Folha ${i + 1} de ${blocos.length} — turmas ${esc(b.map(rotT).join(', '))} · cole à ${i ? 'direita da folha ' + i : 'esquerda'}</div>${tabelaImpressao(b, true)}${i === blocos.length - 1 ? blocoFuncoes(true) : ''}</div>`).join('');
+        } else if (tipo === 'termica') {
+            // bobina de impressora térmica (80 ou 58 mm), papel contínuo
+            let mm = 80; try { mm = localStorage.getItem('siga_bobina') === '58' ? 58 : 80; } catch (e) {}
+            const p = prof(soProfessor);
+            if (!p) return;
+            const x = N.totais(E)[p.id] || { aulas: 0, ha: 0, funcoes: 0, jornada: 0 };
+            const itens = [];
+            E.celulas.forEach(c => c.partes.forEach(pt => { if (pt.professor === p.id) itens.push({ turma: rotT(c.turma), disc: disc(c.disciplina).nome, aulas: pt.rotulo || pt.aulas, obs: pt.obs || '' }); }));
+            const funcs = E.funcoes.filter(f => f.professor === p.id);
+            const agora = new Date();
+            const fs = mm === 58 ? 11 : 13;
+            pagina = mm + 'mm auto'; margem = '2mm 4mm';
+            estilo = `body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#000;width:${mm - 8}mm;font-size:${fs}px;line-height:1.3}
+                .c{text-align:center} .t{font-size:${fs + 3}px;font-weight:700} hr{border:0;border-top:1px dashed #000;margin:6px 0}
+                .l{display:flex;justify-content:space-between;gap:6px} .l b{white-space:nowrap} .o{font-size:${fs - 2}px}`;
+            corpo = `<div class="c t">CCM Anchieta</div><div class="c">Distribuição de Aulas ${esc(meta.ano)}</div><hr>
+                <div class="t">${esc(p.nome)}</div><div>${esc(p.vinculo || '')}${p.carga ? ' · ' + esc(p.carga) + 'h' : ''}</div><hr>
+                ${itens.map(i => `<div class="l"><span><b>${esc(i.turma)}</b> ${esc(i.disc)}</span><b>${esc(i.aulas)}</b></div>${i.obs ? `<div class="o">(${esc(i.obs)})</div>` : ''}`).join('') || '<div>Nenhuma aula atribuída.</div>'}
+                ${funcs.length ? '<hr>' + funcs.map(f => `<div class="l"><span>${esc(f.funcao)} ${esc(f.turno || '')}</span><b>${esc(f.horas)}${f.aulas ? '' : 'h'}</b></div>`).join('') : ''}
+                <hr><div class="l"><span>Aulas</span><b>${x.aulas}</b></div><div class="l"><span>Hora-atividade</span><b>${x.ha}</b></div>
+                ${x.funcoes ? `<div class="l"><span>Funções</span><b>${x.funcoes}h</b></div>` : ''}<div class="l t"><span>Jornada</span><b>${x.jornada}h</b></div><hr>
+                <div style="margin-top:28px;border-top:1px solid #000;" class="c o">Assinatura do professor</div>
+                <div class="c o" style="margin-top:8px;">Emitido em ${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div><div style="height:12mm"></div>`;
         } else if (tipo === 'fichas') {
             pagina = 'A4 portrait';
             const t = N.totais(E);
@@ -839,9 +864,10 @@
         }
         const w = window.open('', '_blank');
         if (!w) return alert('O navegador bloqueou a janela de impressão. Permita pop-ups para este site.');
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Distribuição de Aulas ${esc(meta.ano)}${soProfessor && prof(soProfessor) ? ' - ' + esc(prof(soProfessor).nome) : ''}</title><style>@page{size:${pagina};margin:8mm}${estilo}</style></head><body>${corpo}<script>setTimeout(()=>print(),400)<\/script></body></html>`);
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Distribuição de Aulas ${esc(meta.ano)}${soProfessor && prof(soProfessor) ? ' - ' + esc(prof(soProfessor).nome) : ''}</title><style>@page{size:${pagina};margin:${margem}}${estilo}</style></head><body>${corpo}<script>setTimeout(()=>print(),400)<\/script></body></html>`);
         w.document.close();
     }
+    try { document.getElementById('largura-termica').value = localStorage.getItem('siga_bobina') === '58' ? '58' : '80'; } catch (e) {}
 </script>
 </body>
 </html>
