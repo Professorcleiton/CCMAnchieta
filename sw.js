@@ -1,4 +1,4 @@
-const CACHE_NAME = 'siga-cache-v48'; // v48: professor novo no dia da atribuição
+const CACHE_NAME = 'siga-cache-v49'; // v49: ficha na impressora térmica
 
 const urlsToCache = [
     '/', '/index.html', '/restrito.html', '/responsaveis.html',
